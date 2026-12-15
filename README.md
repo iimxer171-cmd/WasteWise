@@ -211,7 +211,7 @@ Tables: `users`, `sessions`, `catalog`, `scans`, `rewards`, `redemptions`, `cont
 Passwords are stored only as scrypt hashes; sessions only as SHA-256 hashes of the token.
 To start over with the original sample data (this deletes all accounts you created): `cd backend` then `npm run reset-db`.
 
-## Bugs fixed from the Lovable version
+## Bugs fixed from the previous version
 
 1. **Re-scan always failed.** It sent a `blob:` browser URL to the server, which the server can't read. The photo is now kept as image data.
 2. **Points could be farmed.** Re-scanning the same photo added points again. The server now hashes each photo and awards it once.
@@ -231,8 +231,3 @@ To start over with the original sample data (this deletes all accounts you creat
 16. **About page described a MobileNet/YOLO model** the app doesn't use. It now describes the real pipeline.
 17. **Chat crashed on send in newer Chrome.** The auto-scroll returned a Promise to React as if it were a cleanup function.
 
-## Images
-
-The two homepage photos couldn't be exported from Lovable, so `frontend/src/assets` has matching SVG artwork.
-To use the originals, download `hero-scan.jpg` and `bottles-collection.jpg` from the Lovable editor into `frontend/src/assets`
-and change the two imports at the top of `frontend/src/routes/index.tsx`.
