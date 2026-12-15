@@ -1,0 +1,40 @@
+@startuml
+!include _style.iuml
+|Sender (guest or user)|
+start
+:Search the Help Center;
+if (An article answers it?) then (yes)
+  :Read the article;
+  stop
+else (no)
+endif
+:Fill in the message form\n(articles are suggested while typing);
+:Send;
+|System|
+:Validate name, email and message;
+:Create ticket WW-TKT-nnnnnn\nwith status "open";
+if (A help article clearly matches?) then (yes)
+  :Instant reply with the article's\nanswer and a link to it;
+else (no)
+  :Instant reply: the team will\nanswer here on the site;
+endif
+|Support Staff|
+:See the ticket in the Support inbox;
+:Write a reply;
+|System|
+:Save reply; status = "answered";\nmark it unread for the sender;
+|Sender (guest or user)|
+:See the number badge;\nopen My tickets;
+if (Question solved?) then (yes)
+  :Close the ticket;
+  |System|
+  :status = "closed";
+  stop
+else (no)
+  |Sender (guest or user)|
+  :Reply back;
+  |System|
+  :status = "open" again;
+  stop
+endif
+@enduml

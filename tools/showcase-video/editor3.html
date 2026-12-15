@@ -1,0 +1,620 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// WasteWise showcase editor: composes the recorded frames in 3D (WebGL) with title cards, beat-timed transitions,
+// chapter labels and zoom-ins, plays the song, and records canvas + audio with MediaRecorder.
+const W = 1920, H = 1080, SC = W / 1280, FPS = 60, T = 1.0, INTRO = 4.4, OUTRO = 6.0;
+const log = (m) => fetch("/log", { method: "POST", body: String(m) });
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const easeOut = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const DEG = Math.PI / 180;
+
+// ---------- matrices (column-major)
+const M = {
+  mul(a, b) { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; },
+  id() { const o = new Float32Array(16); o[0] = o[5] = o[10] = o[15] = 1; return o; },
+  persp(fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2), o = new Float32Array(16); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = (2 * f * n) / (n - f); return o; },
+  tr(x, y, z) { const o = M.id(); o[12] = x; o[13] = y; o[14] = z; return o; },
+  sc(x, y, z = 1) { const o = M.id(); o[0] = x; o[5] = y; o[10] = z; return o; },
+  rx(a) { const o = M.id(), c = Math.cos(a), s = Math.sin(a); o[5] = c; o[6] = s; o[9] = -s; o[10] = c; return o; },
+  ry(a) { const o = M.id(), c = Math.cos(a), s = Math.sin(a); o[0] = c; o[2] = -s; o[8] = s; o[10] = c; return o; },
+  rz(a) { const o = M.id(), c = Math.cos(a), s = Math.sin(a); o[0] = c; o[1] = s; o[4] = -s; o[5] = c; return o; },
+  chain(...ms) { return ms.reduce((a, b) => M.mul(a, b)); },
+};
+const FOV = 40 * DEG, CAMZ = 4.5 / Math.tan(FOV / 2); // a 16x9 quad at z=0 exactly fills the frame
+const PROJ = M.mul(M.persp(FOV, W / H, 0.1, 100), M.tr(0, 0, -CAMZ));
+
+// ---------- WebGL
+const gl = document.getElementById("c").getContext("webgl", { preserveDrawingBuffer: true, antialias: true, premultipliedAlpha: false, alpha: false });
+function prog(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p); return p;
+}
+const quadBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW);
+
+const bgProg = prog(`attribute vec2 p; varying vec2 uv; void main(){ uv = p + 0.5; gl_Position = vec4(p * 2.0, 0.999, 1.0); }`, `
+precision highp float; varying vec2 uv; uniform float t, pulse;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){
+  vec2 q = uv; float asp = 16.0/9.0;
+  vec3 col = mix(vec3(0.004, 0.035, 0.022), vec3(0.012, 0.09, 0.055), q.y);
+  // drifting glows
+  for (int i = 0; i < 3; i++) { float fi = float(i);
+    vec2 c = vec2(0.5 + 0.38 * sin(t * (0.07 + 0.03 * fi) + fi * 2.1), 0.55 + 0.28 * cos(t * (0.05 + 0.02 * fi) + fi));
+    float d = length((q - c) * vec2(asp, 1.0)); col += vec3(0.05, 0.32, 0.18) * (0.5 + 0.5 * pulse) * exp(-d * d * 5.0) * 0.55; }
+  // perspective grid floor
+  float hz = 0.36;
+  if (q.y < hz) { float z = 0.11 / (hz - q.y + 0.0005); float x = (q.x - 0.5) * asp * z;
+    vec2 g = abs(fract(vec2(x * 0.9, z * 0.9 + t * 0.35)) - 0.5); float line = smoothstep(0.47, 0.5, max(g.x, g.y));
+    col += vec3(0.1, 0.9, 0.5) * line * clamp(1.6 / z, 0.0, 1.0) * (0.22 + 0.25 * pulse); }
+  col += vec3(0.1, 0.6, 0.35) * exp(-abs(q.y - hz) * 60.0) * 0.25;
+  // floating particles
+  vec2 pg = q * vec2(48.0 * asp, 48.0); pg.y -= t * 1.2; vec2 id = floor(pg), f = fract(pg) - 0.5;
+  float h = hash(id); if (h > 0.93) { float tw = 0.5 + 0.5 * sin(t * 2.0 + h * 40.0); col += vec3(0.4, 1.0, 0.7) * smoothstep(0.12, 0.0, length(f)) * tw * 0.5; }
+  // vignette
+  col *= 1.0 - 0.55 * pow(length((q - 0.5) * vec2(1.1, 1.3)), 2.2);
+  gl_FragColor = vec4(col, 1.0);
+}`);
+
+const qProg = prog(`attribute vec2 p; uniform mat4 mvp; varying vec2 uv; void main(){ uv = vec2(p.x + 0.5, 0.5 - p.y); gl_Position = mvp * vec4(p, 0.0, 1.0); }`, `
+precision highp float; varying vec2 uv; uniform sampler2D tex; uniform vec2 sizePx; uniform float radius, alpha, glow, shadow, tint, dim;
+float sdf(vec2 p, vec2 b, float r){ vec2 d = abs(p) - b + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
+void main(){
+  vec2 p = (uv - 0.5) * sizePx;
+  float d = sdf(p, sizePx * 0.5, radius);
+  if (shadow > 0.5) { float a = (1.0 - smoothstep(-40.0, 60.0, d)) * 0.65 * alpha; gl_FragColor = vec4(0.0, 0.0, 0.0, a); return; }
+  vec4 c = texture2D(tex, uv);
+  float inside = 1.0 - smoothstep(-1.0, 1.0, d);
+  vec3 rgb = mix(c.rgb, c.rgb * vec3(0.18, 0.55, 0.36), tint) * (1.0 - dim);
+  float rim = exp(-abs(d) * 0.35) * glow;
+  gl_FragColor = vec4(rgb + vec3(0.25, 1.0, 0.6) * rim * 0.6, (c.a * inside + rim * 0.5) * alpha);
+}`);
+
+function useQuad(p) { gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); const l = gl.getAttribLocation(p, "p"); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); }
+const U = (p, n) => gl.getUniformLocation(p, n);
+const qU = Object.fromEntries(["mvp", "tex", "sizePx", "radius", "alpha", "glow", "shadow", "tint", "dim"].map((n) => [n, U(qProg, n)]));
+function newTex() { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+function upload(tex, src) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
+/** Draws a textured quad. model maps the unit quad to world units (16 x 9 = full frame at z=0). */
+function drawQuad(tex, model, { px = [W, H], radius = 18, alpha = 1, glow = 0, shadow = false, tint = 0, dim = 0, proj = PROJ } = {}) {
+  useQuad(qProg); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniformMatrix4fv(qU.mvp, false, M.mul(proj, model)); gl.uniform1i(qU.tex, 0); gl.uniform2f(qU.sizePx, px[0], px[1]);
+  gl.uniform1f(qU.radius, radius); gl.uniform1f(qU.alpha, alpha); gl.uniform1f(qU.glow, glow); gl.uniform1f(qU.shadow, shadow ? 1 : 0); gl.uniform1f(qU.tint, tint); gl.uniform1f(qU.dim, dim);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+const ORTHO = (() => { const o = M.id(); o[0] = 2 / 16; o[5] = 2 / 9; o[10] = -0.01; return o; })(); // flat overlay, world units = 16 x 9
+
+// ---------- 2D text cards
+function card(w, h, draw) { const c = document.createElement("canvas"); c.width = Math.round(w * SC); c.height = Math.round(h * SC); const g = c.getContext("2d"); g.scale(SC, SC); draw(g, w, h); const t = newTex(); upload(t, c); return { tex: t, w, h }; }
+const GREEN = "#4ade80", MINT = "#eafff2";
+
+// ---------- data
+let D, frames, song, beats = [], env = [], envRate = 1;
+async function loadAll() {
+  D = await (await fetch("/data.json")).json();
+  frames = D.frames;
+  for (const [fam, url, style] of [["Bricolage", "/font/bricolage.woff2", "normal"], ["Instrument", "/font/instrument-italic.woff2", "italic"]]) {
+    const f = new FontFace(fam, `url(${url})`, { style, weight: fam === "Bricolage" ? "200 800" : "400" }); await f.load(); document.fonts.add(f);
+  }
+  const ctx = new AudioContext({ sampleRate: 48000 });
+  // The song is a 16-bit PCM WAV, read directly (headless Edge cannot decode audio files itself).
+  // fetched in 1 MB pieces: headless Edge answers one large download with an empty 204
+  const first = await fetch("/songpart/0"), totalLen = +first.headers.get("X-Total"), raw = new Uint8Array(totalLen);
+  raw.set(new Uint8Array(await first.arrayBuffer()), 0);
+  for (let i = 1; i * 1048576 < totalLen; i++) raw.set(new Uint8Array(await (await fetch("/songpart/" + i)).arrayBuffer()), i * 1048576);
+  log(`song loaded: ${totalLen} bytes`);
+  const wav = new DataView(raw.buffer);
+  const chs = wav.getUint16(22, true), sr = wav.getUint32(24, true), n = (wav.byteLength - 44) / (2 * chs);
+  const buf = ctx.createBuffer(chs, n, sr), data = [...Array(chs)].map((_, c) => buf.getChannelData(c));
+  for (let i = 0, o = 44; i < n; i++) for (let c = 0; c < chs; c++, o += 2) data[c][i] = wav.getInt16(o, true) / 32768;
+  song = { ctx, buf };
+  await analyseBeats();
+}
+
+// Bass onsets → beat grid (tempo by autocorrelation) and a "kick" envelope for pulsing.
+async function analyseBeats() {
+  const src = song.buf, off = new OfflineAudioContext(1, src.length, src.sampleRate);
+  const n = off.createBufferSource(); n.buffer = src; const lp = off.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 160;
+  n.connect(lp); lp.connect(off.destination); n.start(); const low = (await off.startRendering()).getChannelData(0);
+  const hop = 512; envRate = src.sampleRate / hop; const rms = [];
+  for (let i = 0; i + hop <= low.length; i += hop) { let s = 0; for (let j = i; j < i + hop; j++) s += low[j] * low[j]; rms.push(Math.sqrt(s / hop)); }
+  const onset = rms.map((v, i) => { let m = 0; const a = Math.max(0, i - 18); for (let j = a; j < i; j++) m += rms[j]; m /= Math.max(1, i - a); return Math.max(0, v - m * 1.15); });
+  const mx = Math.max(...onset) || 1; env = onset.map((v) => v / mx);
+  let best = 0, bestLag = 0;
+  for (let lag = Math.round(envRate * 0.4); lag <= Math.round(envRate * 1.0); lag++) { let s = 0; for (let i = lag; i < env.length; i++) s += env[i] * env[i - lag]; if (s > best) { best = s; bestLag = lag; } }
+  let bestPh = 0, bestS = -1;
+  for (let ph = 0; ph < bestLag; ph++) { let s = 0; for (let i = ph; i < env.length; i += bestLag) s += env[i]; if (s > bestS) { bestS = s; bestPh = ph; } }
+  const period = bestLag / envRate;
+  for (let t = bestPh / envRate; t < src.duration * 3; t += period) beats.push(t);
+  log(`song ${src.duration.toFixed(1)} s, tempo ${(60 / period).toFixed(1)} bpm`);
+}
+const songTime = (t) => (song ? t % song.buf.duration : t);
+function pulse(t) { // decaying kick envelope at the song position
+  const i = Math.floor(songTime(t) * envRate); let p = 0;
+  for (let k = 0; k < 12; k++) if (env[i - k] !== undefined) p = Math.max(p, env[i - k] * Math.exp(-k / 5)); return p;
+}
+
+// ---------- edit decision list
+let clips = [], outroStart = 0, total = 0, introOut = 0;
+const LABELS = { home: "Welcome", signin: "Sign in", scan: "AI scanner", dashboard: "Dashboard", rewards: "Rewards", leaderboard: "Leaderboard", chat: "AI helper", help: "Help Center", end: "Recap" };
+const STYLES = ["cube", "zoom", "flip", "swing"];
+function snap(t, back = 0.7, fwd = 0.08) { let b = null; for (const x of beats) if (x >= t - back && x <= t + fwd && (b === null || Math.abs(x - t) < Math.abs(b - t))) b = x; return b ?? t; }
+function layout() {
+  const m = D.marks, end = D.end;
+  introOut = snap(INTRO - T);
+  let S = introOut, n = 0;
+  for (let k = 0; k < m.length; k++) {
+    const from = m[k].v, to = k + 1 < m.length ? m[k + 1].v : end;
+    const clip = { name: m[k].name, label: LABELS[m[k].name] ?? m[k].name, from, to, S, n: ++n, style: STYLES[k % STYLES.length] };
+    const len = to - from;
+    clip.out = snap(S + len - T); // transition out starts here (on a beat)
+    clips.push(clip); S = clip.out;
+  }
+  outroStart = S; total = outroStart + T + OUTRO;
+  for (const c of clips) c.labelTex = card(520, 92, (g, w, h) => {
+    g.font = "600 30px Bricolage"; const txt = c.label.toUpperCase(), num = String(c.n).padStart(2, "0");
+    const tw = g.measureText(txt).width + 120; g.fillStyle = "rgba(4,22,14,0.85)"; g.strokeStyle = "rgba(74,222,128,0.6)"; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(4, 14, tw, 64, 32); g.fill(); g.stroke();
+    g.fillStyle = GREEN; g.font = "700 26px Bricolage"; g.fillText(num, 32, 56); g.fillStyle = MINT; g.font = "600 28px Bricolage"; g.fillText(txt, 80, 57);
+  });
+  log(`edit: ${clips.length} scenes, video ${total.toFixed(1)} s`);
+}
+
+// ---------- frame lookup
+function frameAt(v) { let lo = 0, hi = frames.length - 1; if (v <= frames[0].v) return frames[0].name;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (frames[mid].v <= v) lo = mid; else hi = mid - 1; } return frames[lo].name; }
+const clipV = (c, t) => clamp(c.from + (t - c.S), c.from, c.to - 0.001);
+function activeClips(t) { return clips.filter((c) => t >= c.S && t < c.out + T); }
+
+// ---------- poses
+const BASE = 0.86;
+function holdPose(c, t, pl) {
+  const ph = c.n * 1.7;
+  let s = BASE * (1 + 0.006 * pl), ry = 5.5 * Math.sin(0.23 * t + ph) * DEG, rx = -2.5 * Math.sin(0.19 * t + ph) * DEG, tx = 0, ty = 0.08, tz = 0;
+  // zoom-ins on key moments
+  for (const z of D.punches) if (z.scene === c.name) {
+    const local = clipV(c, t) - z.v; if (local < 0 || local > z.dur) continue;
+    const k = easeOut(Math.min(local / 0.7, 1)) * (1 - ease(clamp((local - (z.dur - 0.7)) / 0.7, 0, 1)));
+    const Z = 1 + (z.zoom - 1) * k;
+    s = s * (1 - k) + 1.0 * k * Z; ry *= 1 - k; rx *= 1 - k; ty *= 1 - k;
+    tx = -((z.cx - 640) / 80) * s * k * 1.0; ty += ((z.cy - 360) / 80) * s * k * 1.0;
+  }
+  return { s, rx, ry, rz: 0, tx, ty, tz };
+}
+function model(p, pivotZ = 0) { return M.chain(M.tr(p.tx, p.ty, p.tz), M.tr(0, 0, -pivotZ), M.ry(p.ry), M.rx(p.rx), M.rz(p.rz), M.tr(0, 0, pivotZ), M.sc(16 * p.s, 9 * p.s)); }
+/** Pose of a clip (or card) leaving (dir=-1) or entering (dir=+1) during a transition, p in 0..1 */
+function transPose(base, style, p, dir) {
+  const q = { ...base }, e = ease(p);
+  let alpha = 1, pivot = 0;
+  // cube: turn around an axis behind the screen
+  if (style === "cube") { const half = 8 * base.s; pivot = half; q.ry += (dir < 0 ? -90 * e : 90 * (1 - e)) * DEG; q.tz -= Math.sin(e * Math.PI) * 2.2; }
+  else if (style === "zoom") { if (dir < 0) { q.s *= 1 + 0.9 * e; alpha = 1 - e; } else { q.s *= 0.55 + 0.45 * e; q.rz = (1 - e) * -8 * DEG; alpha = Math.min(1, e * 1.6); } }
+  else if (style === "flip") { if (dir < 0) { q.rx += 80 * e * DEG; q.ty -= 4 * e * e; alpha = 1 - e * e; } else { q.rx += -80 * (1 - e) * DEG; q.ty += 4 * (1 - e) * (1 - e); alpha = 1 - (1 - e) * (1 - e); } }
+  else { if (dir < 0) { q.tx -= 22 * e; q.ry += 38 * e * DEG; q.tz -= 3 * e; } else { q.tx += 22 * (1 - e); q.ry -= 38 * (1 - e) * DEG; q.tz -= 3 * (1 - e); } }
+  return { pose: q, alpha, pivot };
+}
+
+// ---------- title cards (intro / outro)
+let logoTex, titleTex, titleBackTex, tagTex, subTex, out1Tex, out2Tex, out3Tex;
+function makeCards() {
+  const title = (fill) => card(1100, 260, (g, w, h) => { g.font = "800 200px Bricolage"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = fill; g.fillText("WasteWise", w / 2, h / 2 + 8); });
+  titleTex = title(MINT); titleBackTex = title("#0f6b3c");
+  logoTex = card(220, 220, (g) => { const gr = g.createLinearGradient(0, 0, 220, 220); gr.addColorStop(0, "#22c55e"); gr.addColorStop(1, "#5eead4");
+    g.fillStyle = gr; g.beginPath(); g.arc(110, 110, 100, 0, 7); g.fill(); g.strokeStyle = "#04140c"; g.lineWidth = 12; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(70, 150); g.bezierCurveTo(60, 80, 110, 55, 160, 60); g.bezierCurveTo(165, 115, 130, 160, 70, 150); g.stroke(); g.beginPath(); g.moveTo(70, 150); g.quadraticCurveTo(105, 115, 130, 95); g.stroke(); });
+  const line = (txt, font, color, w = 1200, h = 90) => card(w, h, (g) => { g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color; g.fillText(txt, w / 2, h / 2); });
+  tagTex = card(1200, 110, (g, w, h) => { g.textBaseline = "middle"; g.font = "700 64px Bricolage"; const a = "Snap. Recycle. ", b = "Earn.";
+    g.font = "700 64px Bricolage"; const wa = g.measureText(a).width; g.font = "italic 72px Instrument"; const wb = g.measureText(b).width; const x = (w - wa - wb) / 2;
+    g.font = "700 64px Bricolage"; g.fillStyle = MINT; g.fillText(a, x, h / 2); g.font = "italic 72px Instrument"; g.fillStyle = GREEN; g.fillText(b, x + wa, h / 2 + 2); });
+  subTex = line("AI recycling rewards  ·  runs 100% offline", "500 30px Bricolage", "#a7f3c8");
+  out1Tex = line("Our trained scanner  +  Qwen3-VL vision AI", "600 40px Bricolage", MINT);
+  out2Tex = line("Website, database and AI all on one laptop: no internet", "500 30px Bricolage", "#a7f3c8");
+  out3Tex = tagTex;
+}
+/** A 3D extruded title: the same text drawn in layers going back in depth. */
+function drawTitle(model0, alpha) {
+  for (let i = 14; i >= 1; i--) drawQuad(titleBackTex.tex, M.mul(model0, M.tr(0, 0, -0.035 * i)), { px: [1100, 260], radius: 0, alpha: alpha * (0.9 - i * 0.03) });
+  drawQuad(titleTex.tex, model0, { px: [1100, 260], radius: 0, alpha });
+}
+// A flat text card placed at (x, y) world units inside `parent` (a transform in world units).
+const flat = (tex, w, h, x, y, s = 1, alpha = 1, proj = PROJ, parent = M.id()) => drawQuad(tex, M.chain(parent, M.tr(x, y, 0), M.sc((w / 80) * s, (h / 80) * s)), { px: [w, h], radius: 0, alpha, proj });
+
+function drawIntro(t, out) { // out: 0..1 progress of the transition away
+  const tr = out > 0 ? transPose({ s: 1, rx: 0, ry: 0, rz: 0, tx: 0, ty: 0, tz: 0 }, "cube", out, -1) : null;
+  const wrap = tr ? model(tr.pose, tr.pivot) : model({ s: 1, rx: 0, ry: 0, rz: 0, tx: 0, ty: 0, tz: 0 }); const A = tr ? tr.alpha * (1 - ease(Math.min(1, out * 1.6))) : 1; // fade while turning away
+  const W0 = M.sc(1 / 16, 1 / 9); // undo the 16x9 scale in model(): children use world units
+  const parent = M.mul(wrap, W0);
+  const lp = easeOut(clamp(t / 0.7, 0, 1)), sp = 0.3 + 0.7 * lp + 0.05 * Math.sin(t * 3) * (1 - lp);
+  drawQuad(logoTex.tex, M.chain(parent, M.tr(0, 2.55, 0), M.ry((1 - lp) * 180 * DEG), M.sc(2.4 * sp, 2.4 * sp)), { px: [220, 220], radius: 0, alpha: A * lp });
+  const tp = easeOut(clamp((t - 0.35) / 1.2, 0, 1));
+  const tm = M.chain(parent, M.tr(0, 0.35, -7 * (1 - tp)), M.ry((-70 * (1 - tp) + 9 * Math.sin(t * 0.8) * tp) * DEG), M.rx(6 * Math.sin(t * 0.6) * DEG * tp), M.sc(13.75, 3.25));
+  drawTitle(tm, A * clamp(tp * 1.4, 0, 1));
+  const gp = easeOut(clamp((t - 1.3) / 0.8, 0, 1)); flat(tagTex.tex, 1200, 110, 0, -2.0 - 0.6 * (1 - gp), 1, A * gp, PROJ, parent);
+  const bp = easeOut(clamp((t - 1.9) / 0.8, 0, 1)); flat(subTex.tex, 1200, 90, 0, -3.0 - 0.5 * (1 - bp), 1, A * bp, PROJ, parent);
+}
+function drawOutro(t, inP) { // t: seconds since outro start (incl. transition), inP: 0..1 entering
+  const tr = inP < 1 ? transPose({ s: 1, rx: 0, ry: 0, rz: 0, tx: 0, ty: 0, tz: 0 }, "cube", inP, 1) : null;
+  const parent = M.mul(tr ? model(tr.pose, tr.pivot) : model({ s: 1, rx: 0, ry: 0, rz: 0, tx: 0, ty: 0, tz: 0 }), M.sc(1 / 16, 1 / 9)); const A = (tr ? tr.alpha : 1);
+  const u = t - T, fade = 1 - clamp((t - (T + OUTRO - 1.2)) / 1.2, 0, 1);
+  drawQuad(logoTex.tex, M.chain(parent, M.tr(0, 2.7, 0), M.ry(t * 50 * DEG), M.sc(1.9, 1.9)), { px: [220, 220], radius: 0, alpha: A * fade });
+  drawTitle(M.chain(parent, M.tr(0, 0.75, 0), M.ry(10 * Math.sin(t * 0.7) * DEG), M.rx(5 * Math.sin(t * 0.5) * DEG), M.sc(11, 2.6)), A * fade);
+  [[out1Tex, 1200, 90, -1.25, 0.2], [out2Tex, 1200, 90, -2.1, 0.55], [out3Tex, 1200, 110, -3.25, 0.9]].forEach(([tx, w, h, y, d]) => {
+    const k = easeOut(clamp((u - d) / 0.7, 0, 1)); flat(tx.tex, w, h, 0, y - 0.4 * (1 - k), 1, A * k * fade, PROJ, parent);
+  });
+}
+
+// ---------- one output frame
+const texCache = new Map(); // frame name -> {tex, bmp promise}
+const bmps = new Map();
+async function loadBmp(n) { for (let i = 0; ; i++) { try { const r = await fetch("/frames/" + n); if (!r.ok) throw new Error("HTTP " + r.status); return await createImageBitmap(await r.blob()); } catch (e) { if (i >= 6) throw e; await new Promise((res) => setTimeout(res, 200 * (i + 1))); } } }
+const fetchBmp = (n) => { if (!bmps.has(n)) { const p = loadBmp(n); p.catch(() => bmps.delete(n)); bmps.set(n, p); } return bmps.get(n); }; // retries: a busy server can drop a request
+const slots = [newTex(), newTex()];
+function neededAt(t) { return activeClips(t).map((c) => frameAt(clipV(c, t))); }
+
+let bgU;
+async function render(t) {
+  const pl = pulse(t);
+  gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  useQuad(bgProg); bgU ??= { t: U(bgProg, "t"), pulse: U(bgProg, "pulse") }; gl.uniform1f(bgU.t, t); gl.uniform1f(bgU.pulse, pl); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  if (t < introOut + T) drawIntro(t, t > introOut ? (t - introOut) / T : 0);
+  if (t >= outroStart) drawOutro(t - outroStart, clamp((t - outroStart) / T, 0, 1));
+
+  const act = activeClips(t);
+  // draw the leaving clip last when it is bigger (zoom) so it stays on top; otherwise incoming on top
+  const items = [];
+  for (const c of act) {
+    let p = holdPose(c, t, pl), alpha = 1, pivot = 0, phase = "hold";
+    if (t < c.S + T) { const prev = clips[c.n - 2]; const style = prev ? prev.style : "cube"; const r = transPose(p, style, (t - c.S) / T, 1); p = r.pose; alpha = r.alpha; pivot = r.pivot; phase = "in"; }
+    if (t >= c.out) { const r = transPose(p, c.style, (t - c.out) / T, -1); p = r.pose; alpha *= r.alpha; pivot = r.pivot; phase = "out"; }
+    items.push({ c, p, alpha, pivot, phase });
+  }
+  items.sort((a, b) => (a.phase === "out" && a.c.style === "zoom") - (b.phase === "out" && b.c.style === "zoom"));
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i], bmp = await fetchBmp(frameAt(clipV(it.c, t)));
+    upload(slots[i], bmp);
+    const m = model(it.p, it.pivot);
+    drawQuad(slots[i], M.mul(m, M.sc(1.06, 1.1)), { shadow: true, alpha: it.alpha * 0.9 });
+    drawQuad(slots[i], m, { radius: 24, alpha: it.alpha, glow: 0.35 + 0.65 * pl });
+  }
+  // chapter label
+  for (const c of act) {
+    const u = t - c.S - 0.55; if (u < 0 || u > 3.2) continue;
+    const k = easeOut(clamp(u / 0.5, 0, 1)) * (1 - ease(clamp((u - 2.6) / 0.6, 0, 1)));
+    flat(c.labelTex.tex, 520, 92, -8 + 3.25 + 0.15 - 3 * (1 - k), 4.5 - 0.62, 1, k, ORTHO);
+  }
+}
+
+
+
+
+
+
+// ======================================================================================================
+// Edit v3: organized "website presentation" style.
+// Each feature is a section: numbered eyebrow + headline + one line of text on one side, the live page in a
+// browser-window mockup on the other (sides alternate). One slow push-in per section, callout cards that magnify
+// key details, one consistent beat-timed transition, a 3D wall of all pages, then the logo outro.
+// ======================================================================================================
+const smoother = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10));
+const easeOutQuint = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 5));
+const easeInCubic = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x);
+const TR = 0.9, WALL = 5.6;
+const SECTION = {
+  home: ["Welcome", "Meet *WasteWise.*", "Snap your waste, earn real rewards. No internet needed."],
+  signin: ["Your account", "Jump *right in.*", "One account for your points, rewards and history."],
+  scan: ["AI scanner", "Snap *any* bottle, can or box.", "Our trained model looks first. When it's unsure, Qwen3-VL reads the label."],
+  dashboard: ["Dashboard", "Watch your *impact* grow.", "Energy, water and landfill saved, from real figures."],
+  rewards: ["Rewards", "Treat yourself, *sustainably.*", "Spend points with local partners. Every code is saved in My rewards."],
+  leaderboard: ["Leaderboard", "Climb the *Cairo* leaderboard.", "See how you rank against other recyclers."],
+  chat: ["AI helper", "Got a question? *Just ask.*", "Answers from your own data, in English or Arabic, fully offline."],
+  help: ["Help Center", "Help is *one click away.*", "24 articles and real support tickets, all on this laptop."],
+};
+// key details to magnify: region of the page (1280x720 px) and when (relative to a recording mark)
+const CALLOUTS = [
+  { scene: "signin", ref: "show:signin", at: 1.2, dur: 3.4, x: 470, y: 220, w: 340, h: 250 },
+  { scene: "scan", ref: "scanResult", at: 0.3, dur: 3.4, x: 700, y: 110, w: 480, h: 270 },
+  { scene: "scan", ref: "scanResult", at: 5.2, dur: 3.0, x: 740, y: 70, w: 460, h: 260 },
+  { scene: "dashboard", ref: "show:dashboard", at: 1.2, dur: 3.2, x: 280, y: 200, w: 960, h: 200 },
+  { scene: "rewards", ref: "show:rewards", at: 0.9, dur: 2.6, x: 20, y: 270, w: 640, h: 230 },
+  { scene: "leaderboard", ref: "show:leaderboard", at: 1.2, dur: 3.2, x: 120, y: 150, w: 920, h: 360 },
+  { scene: "chat", ref: "chatAnswer", at: 0.3, dur: 4.2, x: 870, y: 130, w: 400, h: 440 },
+  { scene: "help", ref: "show:help", at: 0.8, dur: 2.8, x: 320, y: 150, w: 640, h: 170 },
+];
+
+// ---------- quad shader with a texture sub-rectangle (for callouts)
+const q3 = prog(`attribute vec2 p; uniform mat4 mvp; uniform vec4 uvr; varying vec2 uv; void main(){ vec2 u = vec2(p.x + 0.5, 0.5 - p.y); uv = uvr.xy + u * uvr.zw; gl_Position = mvp * vec4(p, 0.0, 1.0); }`, `
+precision highp float; varying vec2 uv; uniform sampler2D tex; uniform vec4 uvr; uniform vec2 sizePx; uniform float radius, alpha, glow, shadow, dim;
+float sdf(vec2 p, vec2 b, float r){ vec2 d = abs(p) - b + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
+void main(){
+  vec2 local = (uv - uvr.xy) / uvr.zw; vec2 p = (local - 0.5) * sizePx; float d = sdf(p, sizePx * 0.5, radius);
+  if (shadow > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, (1.0 - smoothstep(-50.0, 70.0, d)) * 0.6 * alpha); return; }
+  vec4 c = texture2D(tex, uv); float inside = 1.0 - smoothstep(-1.0, 1.0, d);
+  float rim = exp(-abs(d) * 0.5) * glow;
+  gl_FragColor = vec4(c.rgb * (1.0 - dim) + vec3(0.25, 1.0, 0.6) * rim * 0.5, (c.a * inside + rim * 0.4) * alpha);
+}`);
+const q3U = Object.fromEntries(["mvp", "tex", "uvr", "sizePx", "radius", "alpha", "glow", "shadow", "dim"].map((n) => [n, U(q3, n)]));
+function quad3(tex, model, { px = [W, H], radius = 0, alpha = 1, glow = 0, shadow = false, dim = 0, uvr = [0, 0, 1, 1], proj = PROJ } = {}) {
+  useQuad(q3); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniformMatrix4fv(q3U.mvp, false, M.mul(proj, model)); gl.uniform1i(q3U.tex, 0); gl.uniform4f(q3U.uvr, ...uvr); gl.uniform2f(q3U.sizePx, px[0], px[1]);
+  gl.uniform1f(q3U.radius, radius); gl.uniform1f(q3U.alpha, alpha); gl.uniform1f(q3U.glow, glow); gl.uniform1f(q3U.shadow, shadow ? 1 : 0); gl.uniform1f(q3U.dim, dim);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+const pxQuad = (x, y, w, h) => M.chain(M.tr((x + w / 2 - 640) / 80, (360 - (y + h / 2)) / 80, 0), M.sc(w / 80, h / 80));
+
+// ---------- edit decision list
+let secs = [], wallStart = 0;
+function layout3() {
+  const sc = D.scenes.filter((s) => s.name !== "end"), end = (D.scenes.find((s) => s.name === "end") || { from: D.end }).from;
+  introOut = snap(INTRO - TR);
+  let S = introOut;
+  for (let k = 0; k < sc.length; k++) {
+    const from = sc[k].from, to = k + 1 < sc.length ? sc[k + 1].from : end;
+    const c = { name: sc[k].name, from, to, S, n: k + 1, side: k % 2 === 0 ? 1 : -1, info: SECTION[sc[k].name] };
+    c.out = snap(S + (to - from) - TR, 0.6, 0.05);
+    secs.push(c); S = c.out;
+  }
+  wallStart = S; outroStart = snap(wallStart + WALL, 0.5, 0.1); total = outroStart + TR + OUTRO;
+  for (const co of CALLOUTS) { const m = D.marksAll.find((x) => x.name === co.ref); co.v = m ? m.v + co.at : null; }
+  log(`edit v3: ${secs.length} sections, wall at ${wallStart.toFixed(1)} s, video ${total.toFixed(1)} s`);
+}
+const secV = (c, t) => clamp(c.from + (t - c.S), c.from, c.to - 0.001);
+const activeSecs = (t) => secs.filter((c) => t >= c.S && t < c.out + TR);
+
+// ---------- text blocks (eyebrow, headline revealed word by word, one line of text)
+const TEXT_W = 400;
+function buildText(c) {
+  const [eyebrow, line, sub] = c.info, meas = document.createElement("canvas").getContext("2d");
+  c.eyebrowTex = card(TEXT_W, 40, (g) => { g.font = "700 19px Bricolage"; g.fillStyle = "#4ade80"; g.fillText(String(c.n).padStart(2, "0"), 0, 26);
+    g.fillStyle = "rgba(74,222,128,0.6)"; g.fillRect(34, 18, 30, 2); g.font = "600 17px Bricolage"; g.fillStyle = "#9fe9bf"; g.fillText(eyebrow.toUpperCase(), 76, 26); });
+  const toks = []; let acc = false;
+  for (const part of line.split(/(\*)/)) { if (part === "*") { acc = !acc; continue; } for (const w of part.split(" ")) if (w) toks.push({ w, acc }); }
+  let x = 0, row = 0; meas.font = "700 50px Bricolage"; const space = meas.measureText(" ").width * 0.95;
+  c.words = toks.map((tk) => {
+    meas.font = tk.acc ? "italic 58px Instrument" : "700 50px Bricolage"; const w = Math.ceil(meas.measureText(tk.w).width) + 4;
+    if (x > 0 && x + w > TEXT_W) { x = 0; row++; }
+    const tex = card(w + 16, 86, (g) => { g.font = tk.acc ? "italic 58px Instrument" : "700 50px Bricolage"; g.fillStyle = tk.acc ? "#5ef59a" : "#f1fff6"; g.fillText(tk.w, 8, 64); });
+    const o = { ...tk, x, row, w, tex }; x += w + space; return o;
+  });
+  c.rows = row + 1;
+  // sub text, wrapped
+  meas.font = "400 21px Bricolage"; const lines = []; let cur = "";
+  for (const w of sub.split(" ")) { const t = cur ? cur + " " + w : w; if (meas.measureText(t).width > TEXT_W && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  c.subH = lines.length * 31 + 10;
+  c.subTex = card(TEXT_W + 10, c.subH, (g) => { g.font = "400 21px Bricolage"; g.fillStyle = "#bdeed2"; lines.forEach((l, i) => g.fillText(l, 0, 24 + i * 31)); });
+}
+function drawText(c, t, outK) {
+  const x0 = c.side > 0 ? 84 : 1280 - 84 - TEXT_W, blockH = 40 + c.rows * 62 + 18 + c.subH, y0 = 360 - blockH / 2 - 10;
+  const t0 = c.S + TR * 0.55, slideOut = smoother(outK);
+  const ox = -c.side * 0 + (c.side > 0 ? -60 : 60) * slideOut, A = 1 - smoother(clamp(outK * 1.4, 0, 1));
+  const e = easeOutQuint(clamp((t - t0) / 0.7, 0, 1));
+  quad3(c.eyebrowTex.tex, pxQuad(x0 + ox + (1 - e) * -20 * c.side, y0, TEXT_W, 40), { px: [TEXT_W, 40], alpha: e * A, proj: ORTHO });
+  c.words.forEach((wd, i) => {
+    const p = easeOutQuint(clamp((t - t0 - 0.15 - 0.07 * i) / 0.75, 0, 1)); if (p <= 0) return;
+    quad3(wd.tex.tex, pxQuad(x0 + ox + wd.x - 8, y0 + 34 + wd.row * 62 + (1 - p) * 28, wd.w + 16, 86), { px: [wd.w + 16, 86], alpha: p * A, proj: ORTHO });
+  });
+  const sp = easeOutQuint(clamp((t - t0 - 0.45 - 0.07 * c.words.length) / 0.8, 0, 1));
+  quad3(c.subTex.tex, pxQuad(x0 + ox, y0 + 40 + c.rows * 62 + 18 + (1 - sp) * 14, TEXT_W + 10, c.subH), { px: [TEXT_W + 10, c.subH], alpha: sp * A * 0.95, proj: ORTHO });
+}
+
+// ---------- browser-window mockup
+let chromeTex, plateTex;
+function makeMockup() {
+  chromeTex = card(1280, 46, (g, w, h) => {
+    g.fillStyle = "#0b2318"; g.beginPath(); g.roundRect(0, 0, w, h + 20, 22); g.fill();
+    [["#ff5f57", 30], ["#febc2e", 54], ["#28c840", 78]].forEach(([col, x]) => { g.fillStyle = col; g.beginPath(); g.arc(x, 23, 7, 0, 7); g.fill(); });
+    g.fillStyle = "#06170f"; g.beginPath(); g.roundRect(w / 2 - 230, 10, 460, 26, 13); g.fill();
+    g.font = "500 15px Bricolage"; g.fillStyle = "#8fd9b0"; g.textAlign = "center"; g.fillText("🔒  wastewise.local", w / 2, 28);
+  });
+}
+const WIN_K = 0.53, CHROME = 0.575; // window = 60% of the frame; chrome bar height in world units at k=1
+/** Pose of the browser window for a section (world units), before any transition. */
+function windowPose(c, t) {
+  const p = smoother(clamp((t - c.S) / Math.max(1, c.out + TR - c.S), 0, 1));
+  const k = WIN_K * (1 + 0.07 * p);                                  // one slow push-in per section
+  const x = c.side * 2.85, y = -0.05 + 0.12 * Math.sin(0.35 * t + c.n);
+  const ry = c.side * (11 - 3 * p) * DEG + 0.8 * Math.sin(0.3 * t + c.n) * DEG, rx = 3 * DEG;
+  return { k, m: M.chain(M.tr(x, y, 0), M.ry(ry), M.rx(rx)) };
+}
+function drawWindow(c, t, poseM, k, alpha, dim) {
+  const pw = 16 * k, ph = 9 * k, ch = CHROME * k, top = (ph + ch) / 2;
+  quad3(plateTex, M.chain(poseM, M.tr(0, 0, -0.01), M.sc(pw * 1.08, (ph + ch) * 1.12)), { shadow: true, px: [W, H], alpha: alpha * 0.9 });
+  quad3(chromeTex.tex, M.chain(poseM, M.tr(0, top - ch / 2, 0), M.sc(pw, ch)), { px: [1280, 46], alpha });
+  quad3(slot3, M.chain(poseM, M.tr(0, top - ch - ph / 2, 0), M.sc(pw, ph)), { px: [W, H], radius: 14, alpha, dim, glow: 0.25 });
+}
+/** Section transition: the window glides sideways and turns, the text slides away. p 0..1, dir -1 leaving / +1 entering */
+function winTrans(p, dir, side) {
+  const e = smoother(p), d = dir < 0 ? e : 1 - e;
+  const x = (dir < 0 ? -1 : 1) * 14 * d, pull = Math.sin(Math.PI * e) * 1.0, r = (dir < 0 ? 18 : -18) * d;
+  return { m: M.chain(M.tr(x, 0, -pull), M.ry(r * DEG)), alpha: 1 - Math.pow(d, 3) };
+}
+
+// ---------- callouts: a magnified card of a detail pops out in front of the window
+function calloutState(c, t) {
+  const v = secV(c, t);
+  for (const co of CALLOUTS) if (co.scene === c.name && co.v !== null) {
+    const l = v - co.v; if (l < -0.01 || l > co.dur) continue;
+    const k = easeOutQuint(clamp(l / 0.55, 0, 1)) * (1 - easeInCubic(clamp((l - (co.dur - 0.45)) / 0.45, 0, 1)));
+    return { co, k };
+  }
+  return null;
+}
+function drawCallout(c, t, cs, poseM, winK) {
+  const { co, k } = cs, mag = Math.min(1.45, 470 / co.w, 270 / co.h);
+  const w = co.w * mag, h = co.h * mag;
+  // sits over the window's side nearest the text, slightly in front
+  const cx = c.side * 1.35, cy = -0.55;
+  const m = M.chain(M.tr(cx, cy + (1 - k) * -0.35, 1.0 + 0.3 * k), M.ry(c.side * 5 * DEG), M.sc((w / 80) * (0.9 + 0.1 * k), (h / 80) * (0.9 + 0.1 * k)));
+  quad3(slot3, M.mul(m, M.sc(1.1, 1.16)), { shadow: true, px: [w, h], alpha: k });
+  quad3(slot3, m, { px: [w, h], radius: 14, alpha: k, glow: 0.6, uvr: [co.x / 1280, co.y / 720, co.w / 1280, co.h / 720] });
+}
+
+// ---------- 3D wall of pages
+let wallTex = [];
+async function makeWall() {
+  for (const c of secs) {
+    const bmp = await fetchBmp(frameAt(c.from + (c.to - c.from) * 0.55));
+    const t = newTex(); upload(t, bmp); wallTex.push(t);
+  }
+  wallTex.push(wallTex[0], wallTex[2], wallTex[3], wallTex[5]);
+}
+function drawWall(t) {
+  const u = t - wallStart, inK = smoother(clamp(u / TR, 0, 1)), outK = smoother(clamp((t - outroStart) / TR, 0, 1));
+  const A = inK * (1 - outK); if (A <= 0) return;
+  const drift = u * 0.55;
+  const base = M.chain(M.tr(0.5, -0.4, -2.5 - 3 * outK), M.rx(-42 * DEG), M.rz(24 * DEG));
+  const tw = 16 * 0.36, th = 9 * 0.36, gap = 0.45;
+  for (let i = 0; i < 12; i++) {
+    const col = (i % 4) - 1.5, row = Math.floor(i / 4) - 1;
+    const tex = wallTex[i % wallTex.length];
+    const m = M.chain(base, M.tr(col * (tw + gap) - drift + 1.4, row * (th + gap) + (col % 2 ? 0.6 : 0), 0.15 * Math.sin(u * 0.8 + i)), M.sc(tw, th));
+    quad3(tex, M.mul(m, M.sc(1.06, 1.1)), { shadow: true, px: [W, H], alpha: A * 0.7 });
+    quad3(tex, m, { px: [W, H], radius: 18, alpha: A, glow: 0.3 });
+  }
+}
+let wallTitle, wallSub;
+function makeWallText() {
+  wallTitle = card(900, 90, (g) => { g.font = "700 60px Bricolage"; g.fillStyle = "#f1fff6"; g.shadowColor = "rgba(0,0,0,0.7)"; g.shadowBlur = 18; g.fillText("Everything in", 0, 66);
+    const w = g.measureText("Everything in ").width; g.font = "italic 68px Instrument"; g.fillStyle = "#5ef59a"; g.fillText("one place.", w, 68); });
+  wallSub = card(900, 40, (g) => { g.font = "400 23px Bricolage"; g.fillStyle = "#c5f3d9"; g.shadowColor = "rgba(0,0,0,0.7)"; g.shadowBlur = 12; g.fillText("Scan, track, redeem and ask: the whole app, on one laptop.", 0, 28); });
+}
+function drawWallText(t) {
+  const u = t - wallStart - 0.5, outK = smoother(clamp((t - outroStart + 0.2) / 0.6, 0, 1));
+  const a = easeOutQuint(clamp(u / 0.8, 0, 1)) * (1 - outK), b = easeOutQuint(clamp((u - 0.35) / 0.8, 0, 1)) * (1 - outK);
+  if (a > 0) quad3(wallTitle.tex, pxQuad(84, 440 + (1 - a) * 24, 900, 90), { px: [900, 90], alpha: a, proj: ORTHO });
+  if (b > 0) quad3(wallSub.tex, pxQuad(86, 530 + (1 - b) * 14, 900, 40), { px: [900, 40], alpha: b, proj: ORTHO });
+}
+
+// ---------- intro / outro (from v1, with smooth fades)
+function drawIntro3(t) {
+  const out = t > introOut ? clamp((t - introOut) / TR, 0, 1) : 0, A = 1 - smoother(out);
+  const parent = M.chain(M.tr(-3 * smoother(out), 0, -1.5 * smoother(out)));
+  const lp = easeOutQuint(clamp(t / 0.9, 0, 1));
+  drawQuad(logoTex.tex, M.chain(parent, M.tr(0, 2.55, 0), M.ry((1 - lp) * 180 * DEG), M.sc(2.4 * (0.4 + 0.6 * lp), 2.4 * (0.4 + 0.6 * lp))), { px: [220, 220], radius: 0, alpha: A * lp });
+  const tp = easeOutQuint(clamp((t - 0.35) / 1.4, 0, 1));
+  drawTitle(M.chain(parent, M.tr(0, 0.35, -6 * (1 - tp)), M.ry((-60 * (1 - tp) + 6 * Math.sin(t * 0.8) * tp) * DEG), M.rx(4 * Math.sin(t * 0.6) * DEG * tp), M.sc(13.75, 3.25)), A * clamp(tp * 1.4, 0, 1));
+  const gp = easeOutQuint(clamp((t - 1.3) / 0.9, 0, 1)); flat(tagTex.tex, 1200, 110, 0, -2.0 - 0.5 * (1 - gp), 1, A * gp, PROJ, parent);
+  const bp = easeOutQuint(clamp((t - 1.9) / 0.9, 0, 1)); flat(subTex.tex, 1200, 90, 0, -3.0 - 0.4 * (1 - bp), 1, A * bp, PROJ, parent);
+}
+function drawOutro3(t) {
+  const inP = smoother(clamp(t / TR, 0, 1)), parent = M.tr(0, 0, -1.5 * (1 - inP)), A = inP;
+  const u = t - TR, fade = 1 - smoother(clamp((t - (TR + OUTRO - 1.3)) / 1.3, 0, 1));
+  drawQuad(logoTex.tex, M.chain(parent, M.tr(0, 2.7, 0), M.ry(t * 40 * DEG), M.sc(1.9, 1.9)), { px: [220, 220], radius: 0, alpha: A * fade });
+  drawTitle(M.chain(parent, M.tr(0, 0.75, 0), M.ry(8 * Math.sin(t * 0.7) * DEG), M.rx(4 * Math.sin(t * 0.5) * DEG), M.sc(11, 2.6)), A * fade);
+  [[out1Tex, 1200, 90, -1.25, 0.25], [out2Tex, 1200, 90, -2.1, 0.6], [out3Tex, 1200, 110, -3.25, 0.95]].forEach(([tx, w, h, y, d]) => {
+    const k = easeOutQuint(clamp((u - d) / 0.8, 0, 1)); flat(tx.tex, w, h, 0, y - 0.35 * (1 - k), 1, A * k * fade, PROJ, parent);
+  });
+}
+
+// ---------- one frame
+const slot3 = newTex();
+let bgU3;
+function neededAt3(t) { return activeSecs(t).map((c) => frameAt(secV(c, t))); }
+async function render3(t, ft = t) {
+  const pl = pulse(t);
+  gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  useQuad(bgProg); bgU3 ??= { t: U(bgProg, "t"), pulse: U(bgProg, "pulse") }; gl.uniform1f(bgU3.t, t); gl.uniform1f(bgU3.pulse, pl * 0.6); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  if (t < introOut + TR) drawIntro3(t);
+  if (t >= wallStart && t < outroStart + TR) { drawWall(t); drawWallText(t); }
+  if (t >= outroStart) drawOutro3(t - outroStart);
+  for (const c of activeSecs(t)) {
+    let tr = { m: M.id(), alpha: 1 }, outK = 0;
+    if (t < c.S + TR) tr = winTrans((t - c.S) / TR, 1, c.side);
+    if (t >= c.out) { tr = winTrans((t - c.out) / TR, -1, c.side); outK = (t - c.out) / TR; }
+    upload(slot3, await fetchBmp(frameAt(secV(c, ft))));
+    const wp = windowPose(c, t), poseM = M.mul(tr.m, wp.m);
+    const cs = calloutState(c, t);
+    drawWindow(c, t, poseM, wp.k, tr.alpha, cs ? 0.35 * cs.k : 0);
+    if (cs) drawCallout(c, t, cs, tr.m, wp.k);
+    drawText(c, t, outK);
+  }
+}
+
+// ---------- motion blur (camera/3D movement only; the recorded frame stays fixed within a frame)
+let fbo3, fbo3Tex, blit3, blit3U;
+function setupBlur3() {
+  fbo3Tex = newTex(); gl.bindTexture(gl.TEXTURE_2D, fbo3Tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  fbo3 = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo3); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbo3Tex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  blit3 = prog(`attribute vec2 p; varying vec2 uv; void main(){ uv = p + 0.5; gl_Position = vec4(p * 2.0, 0.0, 1.0); }`, `precision highp float; varying vec2 uv; uniform sampler2D tex; uniform float a; void main(){ gl_FragColor = vec4(texture2D(tex, uv).rgb, a); }`);
+  blit3U = { tex: U(blit3, "tex"), a: U(blit3, "a") };
+}
+const moving3 = (t) => (t >= introOut - 0.1 && t < introOut + TR) || secs.some((c) => t >= c.out && t < c.out + TR) || (t >= outroStart && t < outroStart + TR);
+async function renderFrame3(t) {
+  if (!moving3(t)) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); await render3(t); return; }
+  const N = 6, shutter = 0.45 / FPS;
+  for (let i = 0; i < N; i++) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo3); await render3(t - shutter * (0.5 - i / (N - 1)), t);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+    if (i === 0) gl.disable(gl.BLEND); else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
+    useQuad(blit3); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fbo3Tex); gl.uniform1i(blit3U.tex, 0); gl.uniform1f(blit3U.a, 1 / (i + 1)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  gl.enable(gl.BLEND);
+}
+
+// ---------- modes
+const MODE3 = new URLSearchParams(location.search).get("mode") || (location.search.startsWith("?preview") ? "preview" : "");
+async function setup3() {
+  await loadAll(); makeCards(); layout3(); makeMockup(); plateTex = newTex(); upload(plateTex, document.createElement("canvas"));
+  secs.forEach(buildText); makeWallText(); await makeWall(); setupBlur3();
+}
+(async () => { try {
+  if (MODE3 === "preview") {
+    await setup3();
+    const ts = decodeURIComponent(location.search.slice(9)).split(",").map(Number);
+    const sheet = document.createElement("canvas"); sheet.width = 4 * 480; sheet.height = Math.ceil(ts.length / 4) * 270; const g = sheet.getContext("2d");
+    for (let i = 0; i < ts.length; i++) { await renderFrame3(ts[i]); g.drawImage(document.getElementById("c"), (i % 4) * 480, Math.floor(i / 4) * 270, 480, 270);
+      g.fillStyle = "#ff0"; g.font = "18px sans-serif"; g.fillText(ts[i].toFixed(2) + "s", (i % 4) * 480 + 6, Math.floor(i / 4) * 270 + 20); }
+    await fetch("/upload?type=image", { method: "POST", body: sheet.toDataURL("image/jpeg", 0.85) });
+  } else if (MODE3 === "video60") {
+    await setup3();
+    const N = Math.ceil(total * FPS), canvas = document.getElementById("c");
+    let pending = [], descSent = false;
+    const flush = async () => { if (!pending.length) return; const batch = pending; pending = [];
+      const head = new TextEncoder().encode(JSON.stringify(batch.map((c) => ({ s: c.data.length, k: c.key ? 1 : 0, t: c.ts }))));
+      const lb = new Uint8Array(4); new DataView(lb.buffer).setUint32(0, head.length); await fetch("/vchunks", { method: "POST", body: new Blob([lb, head, ...batch.map((c) => c.data)]) }); };
+    const enc = new VideoEncoder({ output: (chunk, meta) => {
+      if (!descSent && meta?.decoderConfig?.description) { descSent = true; fetch("/avcc", { method: "POST", body: meta.decoderConfig.description }); }
+      const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); pending.push({ data, key: chunk.type === "key", ts: chunk.timestamp }); }, error: (e) => log("ERROR encoder " + e) });
+    let cfg; for (const codec of ["avc1.640033", "avc1.640032", "avc1.64002A"]) { const c = { codec, width: W, height: H, bitrate: 24_000_000, bitrateMode: "variable", framerate: FPS, latencyMode: "quality", avc: { format: "avc" } }; if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; } }
+    enc.configure(cfg); log(`encoding ${N} frames`);
+    const started = performance.now();
+    for (let k = 0; k < N; k++) {
+      const t = k / FPS;
+      for (let a = 1; a < 12; a++) neededAt3((k + a) / FPS).forEach(fetchBmp);
+      const keep = new Set(neededAt3(t)); for (let a = -2; a < 12; a++) neededAt3((k + a) / FPS).forEach((n) => keep.add(n));
+      if (bmps.size > 60) for (const n of [...bmps.keys()]) if (!keep.has(n)) { bmps.get(n).then((b) => b.close()); bmps.delete(n); }
+      await renderFrame3(t);
+      const vf = new VideoFrame(canvas, { timestamp: Math.round((k * 1e6) / FPS), duration: Math.round(1e6 / FPS) }); enc.encode(vf, { keyFrame: k % (FPS * 2) === 0 }); vf.close();
+      while (enc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 2));
+      if (pending.length >= 120) await flush();
+      if (k % (FPS * 10) === 0) log(`frame ${k}/${N} (${((k / ((performance.now() - started) / 1000)) || 0).toFixed(1)} frames/s)`);
+    }
+    await enc.flush(); await flush(); await fetch(`/vdone?frames=${N}&total=${total}`, { method: "POST" });
+  } else if (MODE3 === "audio") {
+    await setup3();
+    const ctx = song.ctx; await ctx.resume();
+    const dest = ctx.createMediaStreamDestination(), gain = ctx.createGain(); gain.connect(dest);
+    const src = ctx.createBufferSource(); src.buffer = song.buf; src.loop = true; src.connect(gain);
+    const mime = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
+    const rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: 256_000 }); const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.start(2000); const t0 = ctx.currentTime + 0.25;
+    gain.gain.setValueAtTime(0, t0); gain.gain.linearRampToValueAtTime(0.9, t0 + 1.2); gain.gain.setValueAtTime(0.9, t0 + total - 3.5); gain.gain.linearRampToValueAtTime(0, t0 + total - 0.05);
+    src.start(t0); log(`recording ${total.toFixed(1)} s of music`);
+    while (ctx.currentTime < t0 + total + 0.3) await new Promise((r) => setTimeout(r, 200));
+    rec.stop(); await new Promise((r) => (rec.onstop = r)); src.stop();
+    await fetch("/upload?type=" + encodeURIComponent(mime) + "&lead=0.25", { method: "POST", body: new Blob(chunks, { type: mime }) });
+  }
+} catch (e) { log("ERROR " + (e.stack || e)); } })();
+
+</script></body></html>

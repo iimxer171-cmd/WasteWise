@@ -1,0 +1,33 @@
+@startuml
+!include _style.iuml
+hide footbox
+title SD-4  Ask the AI helper (design level)
+actor User
+participant "Chat bubble /\nHelp Center" as UI
+participant ":ChatController" as C
+participant ":LlmAgentService" as L
+participant ":AgentTools" as AT
+participant "llama-server\n(Qwen3-VL 8B)" as M
+participant ":LocalAgentService" as R
+
+User -> UI : question
+UI -> C : POST /api/chat {messages}
+C -> L : answer(messages, user)
+L -> AT : relevantArticles(question, 3)
+AT --> L : best articles (full text)
+L -> AT : listAllItems(), listRewards(),\nallHelpArticles(), myPoints(), myRank()
+AT --> L : live facts
+L -> M : POST /v1/chat/completions\n{instructions + facts + articles + messages}
+alt model answers
+  M --> L : text + "SOURCE: slug"
+  L -> L : strip SOURCE line,\nkeep it if the search found it
+  L --> C : {reply, sources}
+else model not running / error
+  M --> L : connection refused
+  L -> R : answer(messages, user)
+  R --> L : rule-based {reply, sources}
+  L --> C : {reply, sources}
+end
+C --> UI : 200 {reply, sources}
+UI --> User : answer + article link
+@enduml

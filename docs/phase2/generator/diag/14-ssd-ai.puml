@@ -1,0 +1,16 @@
+@startuml
+!include _style.iuml
+hide footbox
+title SSD-4  Ask the AI helper
+actor "Guest or User" as U
+participant ":WasteWise System" as S
+
+loop each question
+  U -> S : ask(messages)
+  S --> U : reply + sources (help articles)
+end
+opt open a source
+  U -> S : getArticle(slug)
+  S --> U : article (title, summary, body, related)
+end
+@enduml

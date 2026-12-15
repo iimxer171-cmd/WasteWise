@@ -1,0 +1,553 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-neon: var(--neon);
+  --color-cyan: var(--cyan);
+  --font-display: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Manrope Variable", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  --radius: 0.875rem;
+  /* Eco-tech dark theme */
+  --background: oklch(0.16 0.03 160);
+  --foreground: oklch(0.97 0.02 150);
+  --card: oklch(0.21 0.04 165 / 0.6);
+  --card-foreground: oklch(0.97 0.02 150);
+  --popover: oklch(0.18 0.03 160);
+  --popover-foreground: oklch(0.97 0.02 150);
+  --primary: oklch(0.85 0.22 145);
+  --primary-foreground: oklch(0.15 0.05 160);
+  --secondary: oklch(0.25 0.05 170 / 0.7);
+  --secondary-foreground: oklch(0.97 0.02 150);
+  --muted: oklch(0.22 0.03 165);
+  --muted-foreground: oklch(0.7 0.04 160);
+  --accent: oklch(0.78 0.18 195);
+  --accent-foreground: oklch(0.15 0.05 160);
+  --destructive: oklch(0.65 0.24 25);
+  --destructive-foreground: oklch(0.97 0.02 150);
+  --border: oklch(0.85 0.22 145 / 0.18);
+  --input: oklch(0.25 0.04 165);
+  --ring: oklch(0.85 0.22 145 / 0.6);
+  --neon: oklch(0.88 0.25 142);
+  --cyan: oklch(0.82 0.2 200);
+
+  --gradient-eco: linear-gradient(135deg, oklch(0.85 0.22 145), oklch(0.82 0.2 200));
+  --gradient-radial: radial-gradient(circle at top, oklch(0.85 0.22 145 / 0.25), transparent 60%);
+  --shadow-glow: 0 0 40px oklch(0.85 0.22 145 / 0.35), 0 0 80px oklch(0.82 0.2 200 / 0.15);
+  --shadow-neon: 0 0 20px oklch(0.88 0.25 142 / 0.6);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html,
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    /* Nothing may make a page scroll sideways on a phone (decorations that stick out are cut off). */
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background-image:
+      radial-gradient(ellipse at 20% 0%, oklch(0.85 0.22 145 / 0.12), transparent 50%),
+      radial-gradient(ellipse at 80% 100%, oklch(0.82 0.2 200 / 0.1), transparent 50%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.03em;
+    font-weight: 700;
+    font-variation-settings: "wdth" 100;
+  }
+  h1 {
+    font-weight: 800;
+  }
+
+  /* Scrollbars: thin and green on the dark theme (the default ones were bright white). */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.85 0.22 145 / 0.35) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, oklch(0.85 0.22 145 / 0.45), oklch(0.82 0.2 200 / 0.35));
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, oklch(0.85 0.22 145 / 0.75), oklch(0.82 0.2 200 / 0.6));
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::selection {
+    background: oklch(0.85 0.22 145 / 0.35);
+  }
+}
+
+@layer utilities {
+  .glass {
+    background: oklch(0.22 0.03 165 / 0.5);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid oklch(0.85 0.22 145 / 0.15);
+  }
+  .glass-strong {
+    background: oklch(0.2 0.04 165 / 0.75);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid oklch(0.85 0.22 145 / 0.2);
+  }
+  .text-gradient {
+    background: linear-gradient(110deg, oklch(0.85 0.22 145), oklch(0.82 0.2 200), oklch(0.9 0.2 130), oklch(0.85 0.22 145));
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradient-drift 11.25s ease-in-out infinite;
+  }
+  @keyframes gradient-drift {
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+  /* Accent words in italic serif, e.g. "Earn." */
+  .font-accent {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  /* Cards that lift and glow on hover. */
+  .card-lift {
+    transition: transform 0.312s ease, box-shadow 0.312s ease, border-color 0.312s ease;
+  }
+  .card-lift:hover {
+    transform: translateY(-4px);
+    border-color: oklch(0.85 0.22 145 / 0.4);
+    box-shadow: 0 12px 40px -12px oklch(0.85 0.22 145 / 0.35);
+  }
+  /* Each page fades up when it opens. */
+  .page-enter {
+    animation: page-enter 0.562s ease-out both;
+  }
+  @keyframes page-enter {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* Sections fade up as they scroll into view (components/Reveal.tsx). */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.75s ease, transform 0.75s ease;
+  }
+  .reveal-in {
+    opacity: 1;
+    transform: none;
+  }
+  /* An endless, slow strip of items. */
+  .marquee {
+    display: flex;
+    width: max-content;
+    animation: marquee 50s linear infinite;
+  }
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .mask-fade-x {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  /* ── AI chat: the window grows out of the button and shrinks back into it ── */
+  .chat-in {
+    animation: chat-in 0.425s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  }
+  .chat-out {
+    animation: chat-out 0.275s ease-in both; /* CLOSE_MS in ChatWidget.tsx */
+  }
+  @keyframes chat-in {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.82);
+      filter: blur(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+  @keyframes chat-out {
+    to {
+      opacity: 0;
+      transform: translateY(14px) scale(0.85);
+      filter: blur(3px);
+    }
+  }
+  .msg-in {
+    animation: msg-in-left 0.4s ease-out both;
+  }
+  .msg-in-right {
+    animation-name: msg-in-right;
+  }
+  @keyframes msg-in-left {
+    from {
+      opacity: 0;
+      transform: translate(-8px, 6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes msg-in-right {
+    from {
+      opacity: 0;
+      transform: translate(8px, 6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .typing-dots {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .typing-dots span {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    animation: typing 1.25s ease-in-out infinite;
+  }
+  .typing-dots span:nth-child(2) {
+    animation-delay: 0.188s;
+  }
+  .typing-dots span:nth-child(3) {
+    animation-delay: 0.375s;
+  }
+  @keyframes typing {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.5;
+    }
+    30% {
+      transform: translateY(-5px);
+      opacity: 1;
+    }
+  }
+  /* A soft ring that pulses around the closed chat button. */
+  .chat-ping {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    border: 2px solid var(--color-primary);
+    animation: chat-ping 3.5s ease-out infinite;
+    pointer-events: none;
+  }
+  @keyframes chat-ping {
+    0% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    70%,
+    100% {
+      transform: scale(1.7);
+      opacity: 0;
+    }
+  }
+
+  /* ── Site-wide motion ── */
+  /* Items appear one after another: style={{ "--i": index }}. */
+  /* Uses `translate` (not `transform`) so it never fights the hover lift on the same card. */
+  .stagger {
+    animation: stagger-in 0.625s ease-out both;
+    animation-delay: calc(var(--i, 0) * 87.5ms);
+  }
+  @keyframes stagger-in {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  /* A light sweep across green buttons on hover. */
+  a.bg-gradient-eco,
+  button.bg-gradient-eco:not(.chat-fab) {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  a.bg-gradient-eco::after,
+  button.bg-gradient-eco:not(.chat-fab)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, oklch(1 0 0 / 0.45) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.75s ease;
+    pointer-events: none;
+    z-index: 1;
+  }
+  a.bg-gradient-eco:hover::after,
+  button.bg-gradient-eco:not(.chat-fab):hover::after {
+    transform: translateX(120%);
+  }
+  /* Podium blocks rise from the floor; bars grow from the left. */
+  .rise {
+    transform-origin: bottom;
+    animation: rise 0.875s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+    animation-delay: calc(var(--i, 0) * 150ms);
+  }
+  @keyframes rise {
+    from {
+      transform: scaleY(0.2);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  .bar-grow {
+    transform-origin: left;
+    animation: bar-grow 1.125s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 100ms + 250ms);
+  }
+  @keyframes bar-grow {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: none;
+    }
+  }
+  /* A quick pop, e.g. when the points balance changes. */
+  .pop {
+    animation: pop 0.562s ease-out;
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(1.18);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  /* Unlocked achievements shimmer now and then. */
+  .shimmer {
+    background-image: linear-gradient(110deg, transparent 35%, oklch(0.85 0.22 145 / 0.18) 50%, transparent 65%);
+    background-size: 250% 100%;
+    animation: shimmer 5.625s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    0% {
+      background-position: 150% 0;
+    }
+    60%,
+    100% {
+      background-position: -100% 0;
+    }
+  }
+  /* Soft moving light behind everything. */
+  .aurora {
+    position: fixed;
+    inset: -20%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(35% 30% at 20% 25%, oklch(0.85 0.22 145 / 0.10), transparent 70%),
+      radial-gradient(30% 35% at 80% 70%, oklch(0.82 0.2 200 / 0.09), transparent 70%),
+      radial-gradient(25% 25% at 60% 15%, oklch(0.9 0.2 130 / 0.06), transparent 70%);
+    animation: aurora 32.5s ease-in-out infinite alternate;
+  }
+  @keyframes aurora {
+    0% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    100% {
+      transform: translate3d(3%, -4%, 0) rotate(8deg);
+    }
+  }
+  .bg-gradient-eco {
+    background: var(--gradient-eco);
+  }
+  .shadow-glow {
+    box-shadow: var(--shadow-glow);
+  }
+  .shadow-neon {
+    box-shadow: var(--shadow-neon);
+  }
+  .grid-bg {
+    background-image:
+      linear-gradient(oklch(0.85 0.22 145 / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, oklch(0.85 0.22 145 / 0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  /* Fixed: the line used translateY(100%) of its own 4px height, so it barely moved.
+     It now sweeps the full height of its container. */
+  .scanline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 4px;
+    background: linear-gradient(90deg, transparent, oklch(0.88 0.25 142 / 0.9), transparent);
+    animation: scan 2.75s linear infinite;
+    box-shadow: 0 0 16px oklch(0.88 0.25 142 / 0.8);
+  }
+  @keyframes scan {
+    0% {
+      top: 0;
+    }
+    100% {
+      top: calc(100% - 4px);
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-12px);
+    }
+  }
+  .animate-float {
+    animation: float 7.5s ease-in-out infinite;
+  }
+  @keyframes pulse-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 20px oklch(0.88 0.25 142 / 0.4);
+    }
+    50% {
+      box-shadow: 0 0 40px oklch(0.88 0.25 142 / 0.9);
+    }
+  }
+  .animate-pulse-glow {
+    animation: pulse-glow 3.125s ease-in-out infinite;
+  }
+  @keyframes points-pop {
+    0% {
+      transform: scale(0.5) translateY(20px);
+      opacity: 0;
+    }
+    50% {
+      transform: scale(1.2) translateY(-10px);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1) translateY(-40px);
+      opacity: 0;
+    }
+  }
+  .animate-points-pop {
+    animation: points-pop 2s ease-out forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanline,
+  .animate-float,
+  .animate-pulse-glow,
+  .text-gradient,
+  .aurora,
+  .page-enter,
+  .marquee,
+  .chat-in,
+  .chat-out,
+  .msg-in,
+  .typing-dots span,
+  .chat-ping,
+  .stagger,
+  .rise,
+  .bar-grow,
+  .pop,
+  .shimmer {
+    animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .card-lift:hover {
+    transform: none;
+  }
+}

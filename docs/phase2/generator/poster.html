@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WasteWise — Poster (A1)</title>
+<style>
+  @page { size: 594mm 841mm; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 594mm; height: 841mm; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif; color: #12291e; background: #f4faf6;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .poster { width: 594mm; height: 841mm; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ── header ── */
+  header {
+    background: radial-gradient(ellipse at 15% 0%, #1f6b45 0%, transparent 55%), radial-gradient(ellipse at 90% 100%, #0e5a63 0%, transparent 50%), #0b1f16;
+    color: #eaf7ef; padding: 14mm 24mm 12mm; display: grid; grid-template-columns: 1fr auto; gap: 12mm; align-items: center;
+  }
+  .brand { display: flex; align-items: center; gap: 10mm; }
+  .logo { width: 46mm; height: 46mm; border-radius: 12mm; background: linear-gradient(135deg, #5ef08a, #2fd8e6); display: grid; place-items: center; box-shadow: 0 0 18mm rgba(94,240,138,.35); }
+  .logo svg { width: 30mm; height: 30mm; }
+  h1 { font-size: 112pt; line-height: .95; letter-spacing: -2pt; font-weight: 800; }
+  h1 span { color: #5ef08a; }
+  .tagline { font-size: 34pt; margin-top: 4mm; color: #bfe8cf; font-weight: 600; }
+  .subtitle { font-size: 24pt; margin-top: 3mm; color: #9fc5b0; }
+  .team { text-align: right; font-size: 17pt; line-height: 1.55; color: #cfe9da; }
+  .team b { color: #fff; }
+  .team .course { margin-top: 3mm; color: #9fc5b0; }
+
+  /* ── body ── */
+  main { flex: 1; padding: 9mm 18mm 0; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: auto auto auto auto 1fr; gap: 7mm; }
+  .card { background: #fff; border: 0.6mm solid #cfe4d7; border-radius: 7mm; padding: 8mm 10mm; }
+  h2 { font-size: 30pt; color: #0f5132; margin-bottom: 4mm; display: flex; align-items: center; gap: 4mm; }
+  h2 .n { width: 13mm; height: 13mm; border-radius: 50%; background: #0f5132; color: #fff; font-size: 18pt; display: grid; place-items: center; flex: none; }
+  p, li { font-size: 19pt; line-height: 1.42; }
+  p + p { margin-top: 3mm; }
+  ul { padding-left: 7mm; }
+  li { margin-bottom: 1.6mm; }
+  .span2 { grid-column: span 2; }
+  .span3 { grid-column: span 3; }
+
+  .problem { background: #0f5132; color: #eaf7ef; border: none; }
+  .problem h2 { color: #fff; }
+  .problem h2 .n { background: #5ef08a; color: #0b1f16; }
+  .problem b { color: #5ef08a; }
+
+  /* how it works */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin-top: 2mm; }
+  .step { background: #eef8f2; border-radius: 6mm; padding: 6mm; text-align: center; position: relative; }
+  .step .icon { font-size: 36pt; line-height: 1; }
+  .step h3 { font-size: 21pt; color: #0f5132; margin: 3mm 0 2mm; }
+  .step p { font-size: 16pt; line-height: 1.35; }
+  .step:not(:last-child)::after { content: "→"; position: absolute; right: -6mm; top: 40%; font-size: 26pt; color: #2fa36b; }
+
+  /* features */
+  .features { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .feature { display: grid; grid-template-columns: 15mm 1fr; gap: 4mm; align-items: start; }
+  .feature .ic { width: 15mm; height: 15mm; border-radius: 4mm; background: linear-gradient(135deg, #5ef08a, #2fd8e6); display: grid; place-items: center; font-size: 22pt; }
+  .feature h3 { font-size: 19pt; color: #0f5132; margin-bottom: 1mm; }
+  .feature p { font-size: 15pt; line-height: 1.32; }
+
+  /* architecture */
+  .arch img { max-width: 100%; max-height: 150mm; display: block; margin: 0 auto; border-radius: 3mm; }
+  .arch .note { font-size: 15pt; margin-top: 3mm; color: #33473c; }
+
+  /* tech stack */
+  .stack { display: grid; gap: 4mm; }
+  .stack .grp b { display: block; font-size: 16pt; color: #33473c; margin-bottom: 1.6mm; text-transform: uppercase; letter-spacing: 1pt; }
+  .chip { display: inline-block; font-size: 15pt; padding: 1.4mm 4mm; margin: 0 1.6mm 1.8mm 0; border-radius: 10mm; background: #eef8f2; border: .5mm solid #b9dcc6; color: #0f5132; font-weight: 600; }
+
+  /* results */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+  .stat { background: #eef8f2; border-radius: 5mm; padding: 5mm; text-align: center; }
+  .stat b { display: block; font-size: 34pt; color: #0f5132; line-height: 1.05; }
+  .stat span { font-size: 14pt; color: #33473c; }
+
+  /* screenshots */
+  .shots { display: grid; grid-template-columns: 1fr 1fr 1fr 0.4fr 0.4fr; gap: 5mm; align-items: start; }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; display: block; border-radius: 3mm; border: .5mm solid #cfe4d7; }
+  .shots figcaption { font-size: 14pt; text-align: center; color: #33473c; margin-top: 2mm; }
+
+  footer { margin-top: 7mm; background: #0b1f16; color: #9fc5b0; font-size: 16pt; padding: 7mm 24mm; display: flex; justify-content: space-between; }
+  footer b { color: #5ef08a; }
+</style>
+</head>
+<body>
+<div class="poster">
+  <header>
+    <div>
+      <div class="brand">
+        <div class="logo"><svg viewBox="0 0 32 32"><path d="M9 22c0-8 6-13 14-13-1 8-5 13-13 13m0 0 7-7" fill="none" stroke="#062a1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div>
+          <h1>Waste<span>Wise</span></h1>
+          <div class="tagline">Snap. Recycle. Earn.</div>
+        </div>
+      </div>
+      <div class="subtitle">An AI recycling-rewards website that runs completely offline — on one laptop, with phones over Wi-Fi.</div>
+    </div>
+    <div class="team">
+      <b>The WasteWise team</b><br>
+      Project management · UI/UX · Front-end · Back-end · Testing / QA
+      <div class="course">Software Engineering Project · Cairo, Egypt · 2026</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- row 1 -->
+    <section class="card span2">
+      <h2><span class="n">1</span>Project overview</h2>
+      <p>WasteWise rewards people for recycling. Photograph a bottle, can, glass bottle or paper; our trained AI model recognises the material, you confirm the exact item, and points are added to your account. Points climb a public leaderboard and buy rewards from partners — a free coffee, a cinema discount, a tree planted.</p>
+      <p>A built-in AI helper and a Help Center answer questions in English and Arabic. Everything — website, database and both AI models — runs on one laptop with <b>no internet</b>, and phones can join over Wi-Fi.</p>
+    </section>
+    <section class="card problem">
+      <h2><span class="n">2</span>Problem statement</h2>
+      <p>Recycling rates in Cairo are low: people get <b>nothing back</b> for sorting their waste and often <b>don't know what can be recycled</b>.</p>
+      <p>Existing apps need a constant internet connection and cloud AI — not available where we present.</p>
+    </section>
+
+    <!-- row 2: how it works -->
+    <section class="card span3">
+      <h2><span class="n">3</span>How it works</h2>
+      <div class="steps">
+        <div class="step"><div class="icon">📸</div><h3>Snap</h3><p>Take a photo with the laptop camera or a phone, or upload one.</p></div>
+        <div class="step"><div class="icon">🧠</div><h3>AI recognises</h3><p>A MobileNetV2 model we trained (2,899 photos) finds the material in about 0.2 s.</p></div>
+        <div class="step"><div class="icon">✅</div><h3>Confirm</h3><p>You tap the exact item — the AI never awards points on a guess.</p></div>
+        <div class="step"><div class="icon">🎁</div><h3>Earn &amp; redeem</h3><p>Points, badges, leaderboard rank and partner rewards with a code.</p></div>
+      </div>
+    </section>
+
+    <!-- row 3 -->
+    <section class="card">
+      <h2><span class="n">4</span>Key features</h2>
+      <div class="features">
+        <div class="feature"><div class="ic">♻️</div><div><h3>AI scanner</h3><p>Trained by us; photos padded, not stretched; look-alikes offered.</p></div></div>
+        <div class="feature"><div class="ic">💬</div><div><h3>Offline AI helper</h3><p>Qwen3-VL 8B on the laptop: answers from real data with sources, and double-checks unsure scans.</p></div></div>
+        <div class="feature"><div class="ic">📚</div><div><h3>Help Center</h3><p>24 articles, instant search, AI answers from the articles.</p></div></div>
+        <div class="feature"><div class="ic">🎫</div><div><h3>Support tickets</h3><p>Instant answers, staff inbox, replies with an unread badge.</p></div></div>
+        <div class="feature"><div class="ic">🏆</div><div><h3>Rewards &amp; ranks</h3><p>Redeem codes, leaderboard, achievements, impact.</p></div></div>
+        <div class="feature"><div class="ic">📱</div><div><h3>Phones</h3><p>App-style layout; QR code to open the laptop's site over Wi-Fi.</p></div></div>
+      </div>
+    </section>
+    <section class="card arch">
+      <h2><span class="n">5</span>System architecture</h2>
+      <img src="diag/02-architecture.png" alt="Architecture">
+      <p class="note">Layered client–server · MVC + service layer · 7 design patterns (Singleton, Strategy, Adapter, Facade, Observer, DI, Chain of Responsibility)</p>
+    </section>
+    <section class="card">
+      <h2><span class="n">6</span>Technology stack</h2>
+      <div class="stack">
+        <div class="grp"><b>Front end</b><span class="chip">React 19</span><span class="chip">TypeScript</span><span class="chip">TanStack Router</span><span class="chip">Tailwind CSS</span><span class="chip">Vite</span></div>
+        <div class="grp"><b>Back end</b><span class="chip">Node.js 26</span><span class="chip">Express 5</span><span class="chip">SQLite</span><span class="chip">REST / JSON</span></div>
+        <div class="grp"><b>AI on the laptop</b><span class="chip">TensorFlow.js</span><span class="chip">MobileNetV2</span><span class="chip">llama.cpp</span><span class="chip">Qwen3-VL 8B</span></div>
+        <div class="grp"><b>Machine learning</b><span class="chip">Python 3.12</span><span class="chip">TensorFlow 2.19</span><span class="chip">TrashNet + brand photos</span></div>
+        <div class="grp"><b>Quality</b><span class="chip">61 automated tests</span><span class="chip">PlantUML</span><span class="chip">IEEE SRS</span></div>
+      </div>
+
+    </section>
+
+    <!-- row 4: screenshots -->
+    <section class="card span3">
+      <h2><span class="n">7</span>System screenshots</h2>
+      <div class="shots">
+        <figure><img src="img/shot-scan.jpg" alt=""><figcaption>Scanner: the AI asks which item</figcaption></figure>
+        <figure><img src="img/shot-help.jpg" alt=""><figcaption>Help Center with an AI answer</figcaption></figure>
+        <figure><img src="img/shot-dashboard.jpg" alt=""><figcaption>Dashboard: points, impact, badges</figcaption></figure>
+        <figure><img src="img/shot-mobile-dashboard.jpg" alt=""><figcaption>On a phone</figcaption></figure>
+        <figure><img src="img/shot-mobile-chat.jpg" alt=""><figcaption>AI helper</figcaption></figure>
+      </div>
+    </section>
+    <!-- row 5 -->
+    <section class="card">
+      <h2><span class="n">8</span>Results</h2>
+      <div class="stats">
+        <div class="stat"><b>94.6%</b><span>scanner accuracy with the vision AI</span></div>
+        <div class="stat"><b>1–2 s</b><span>AI helper answers</span></div>
+        <div class="stat"><b>0</b><span>internet connections needed</span></div>
+        <div class="stat"><b>61/61</b><span>automated tests pass</span></div>
+        <div class="stat"><b>7</b><span>modules</span></div>
+        <div class="stat"><b>24</b><span>help articles</span></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2><span class="n">9</span>Testing &amp; quality</h2>
+      <ul>
+        <li><b>61 automated tests</b> run the real server on a temporary database — every module, the real AI model and the offline helper. All pass.</li>
+        <li><b>39 manual test cases</b> traced to the requirements in our IEEE SRS (44 functional, 21 non-functional requirements, 12 use cases, full UML).</li>
+        <li><b>Offline proof:</b> the whole system was run with every outside connection blocked — zero attempts.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2><span class="n">10</span>Future work</h2>
+      <ul>
+        <li>Train item-level models from users' confirmed photos (local brands such as Fury).</li>
+        <li>Detect several items in one photo.</li>
+        <li>Admin page for rewards and manual scans.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <span><b>WasteWise</b> — Snap. Recycle. Earn.</span>
+    <span>Runs fully offline · Website + database + AI on one laptop</span>
+    <span>Software Engineering Project · Phase 2 · 2026</span>
+  </footer>
+</div>
+</body>
+</html>

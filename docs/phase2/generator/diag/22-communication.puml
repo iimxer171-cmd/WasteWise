@@ -1,0 +1,25 @@
+@startuml
+!include _style.iuml
+!pragma layout smetana
+title Communication diagram — scanning and confirming an item
+
+actor ":User" as U
+rectangle ":ScanPage" as UI
+rectangle ":ScanController" as C
+rectangle ":ScanService" as S
+rectangle ":LocalVisionService" as V
+rectangle ":ScanModel" as SM
+rectangle ":CatalogModel" as CM
+rectangle ":UserModel" as UM
+rectangle ":TrainingDataService" as T
+
+U -right-> UI : "1: capture(photo)\n8: tapItem(itemKey)"
+UI -right-> C : "2: POST /scan(photo)\n9: POST /scan/confirm(scanId, itemKey)"
+C -right-> S : "3: scan(userId, photo)\n10: confirm(userId, scanId, itemKey)"
+S -down-> SM : "4: findByImageHash()\n12: create(scan)"
+S -right-> CM : "5: findAll()\n11: findByKey(itemKey)"
+S -up-> V : "6: detect(photo, catalog)"
+S -down-> UM : "13: addPoints(userId, points)"
+S -right-> T : "14: save(photo, itemKey)"
+UI -left-> U : "7: show choices\n15: show +points"
+@enduml

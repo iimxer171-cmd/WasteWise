@@ -1,0 +1,18 @@
+{
+  "_comment": "One class per catalog item (same keys as database/seed.sql) plus not_recyclable for everything else. Folder names under dataset/ must match these keys.",
+  "classes": [
+    "water-bottle-small",
+    "water-bottle-medium",
+    "water-bottle-large",
+    "soda-bottle-2l",
+    "plastic-bag",
+    "plastic-container",
+    "aluminum-can-small",
+    "aluminum-can-large",
+    "tin-can",
+    "metal-bottle",
+    "paper",
+    "glass-bottle",
+    "not_recyclable"
+  ]
+}

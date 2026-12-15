@@ -1,0 +1,25 @@
+# WasteWise scanner training environment (Python 3.12)
+# Install:  .venv\Scripts\python -m pip install -r requirements.txt
+#           .venv\Scripts\python -m pip install --no-deps tensorflowjs==4.22.0
+# tensorflowjs is installed without its dependencies because one of them (tensorflow-decision-forests)
+# has no Windows build; the packages it really needs for Keras export are listed below.
+
+tensorflow==2.19.1
+tf-keras==2.19.0
+numpy
+pillow
+matplotlib
+scikit-learn
+
+# needed by the tensorflowjs converter
+tensorflow-hub
+setuptools<81  # tensorflow-hub imports pkg_resources, which newer setuptools removed
+six
+packaging
+importlib_resources
+jax
+flax
+
+# notebook
+jupyterlab
+ipykernel

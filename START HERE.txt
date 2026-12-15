@@ -1,0 +1,83 @@
+=====================================================================
+  WasteWise  -  Snap. Recycle. Earn.
+=====================================================================
+
+TO START
+  1. Double-click  start.bat
+  2. Your browser opens  http://localhost:4000  (give it a few seconds the first time).
+  3. Keep the black window open while you use the site. Close it to stop WasteWise.
+
+  No internet and nothing to install: Node.js is included (runtime\node).
+
+ON PHONES (no internet needed)
+  1. Connect the laptop and the phones to the same Wi-Fi. A phone's hotspot works
+     (no mobile data is used), or any router.
+  2. Double-click  start-for-phones.bat  (instead of start.bat).
+  3. If Windows asks whether to allow Node.js on networks, choose Allow.
+  4. The browser opens a page with a QR code: scan it with the phone's camera.
+  On a phone, "Use camera" opens the phone's camera app. Use "Add to Home Screen"
+  in the phone's browser to get a WasteWise icon. Anyone on that Wi-Fi can open the
+  site while start-for-phones.bat runs, so use a network you trust.
+
+SIGN IN
+  Demo account (145 points, 18 past scans):
+      email:     demo@wastewise.local
+      password:  wastewise123
+  Support staff account (answers messages sent from the Contact page):
+      email:     support@wastewise.local
+      password:  support123
+  Or press "Sign in" -> "Create an account".
+
+HELP CENTER (Contact page)
+  Search box at the top: matching articles appear as you type; press Enter to get an answer from
+  the AI helper, with a link to the article it used. Browse 24 articles by topic. At the bottom,
+  "Still need help?" sends a message to the team.
+
+SUPPORT TICKETS
+  A message sent from the Contact page becomes a ticket with an instant answer.
+  Sign in as the support account -> headset icon (Support inbox) -> open the ticket -> reply.
+  The sender sees the reply under the message icon (My tickets), with a number badge for new replies.
+  No email is sent: it all happens inside the site, so it works offline.
+
+AI HELPER (chat bubble, bottom right)
+  Answered by Qwen3-VL 8B, an AI model running on this computer (no internet). It loads when
+  WasteWise starts: the black window says "offline vision-language model ready" after a few seconds.
+  The same model double-checks scans when the scanner is unsure (those scans take a few seconds).
+  It answers only from WasteWise's own data (items, points, rewards, your rank), in English or Arabic.
+  If the model can't start, a simpler built-in helper answers instead.
+
+WHAT'S IN THIS FOLDER
+  start.bat           start WasteWise (website + server on one address)
+  start-for-phones.bat  same, and phones on the same Wi-Fi can open it too
+  docs\               WasteWise_Project_Documentation.pdf - how everything was built
+  frontend\           the website (React). dist\ is the ready-built site.
+  backend\            the server (Node.js + Express), the AI scanner model, the tests
+  database\           the SQLite database (wastewise.db) and its schema / sample data
+  ml\                 machine learning: training notebook, scripts, TrashNet photos, reports
+                      ml\WasteWise_Scanner_Training.html = the notebook with all its results,
+                      viewable in any browser without Python
+  runtime\node\       Node.js 26 for Windows (64-bit), used by start.bat
+  runtime\llama\      llama.cpp, which runs the AI helper's model (uses the graphics card if it can)
+  runtime\llm-model-vl\  the AI helper's model: Qwen3-VL 8B + its vision part (5.4 GB, Apache 2.0 licence)
+  runtime\llm-model\     the older text-only Qwen3 8B, kept as a backup (delete llm-model-vl to use it)
+  tools\              run-tests.bat, reset-database.bat, start-dev.bat (for editing code)
+
+IF SOMETHING GOES WRONG
+  - "Port 4000 is already in use": WasteWise is probably already running in another
+    window. Close it, or change PORT=4000 to PORT=4001 in backend\.env.
+  - The browser didn't open: open http://localhost:4000 yourself.
+  - Windows asks whether to allow node.exe through the firewall: you can choose Cancel.
+    With start.bat WasteWise only listens on this computer and works either way.
+    With start-for-phones.bat choose Allow, or phones can't connect.
+  - Camera blocked: click the camera icon in the browser's address bar and allow it,
+    or use "Upload photo".
+  - The AI helper gives short rule-based answers only: the model didn't start. See
+    runtime\llama.log. It needs about 6 GB of free graphics memory or RAM.
+  - Start over with the sample data: tools\reset-database.bat (deletes created accounts).
+
+REQUIREMENTS
+  Windows 10 or 11, 64-bit (Intel/AMD). Any modern browser (Edge, Chrome, Firefox).
+  About 8 GB free disk space; 16 GB RAM recommended for the AI helper. A webcam is optional (photos can be uploaded).
+
+TRAINING THE MODEL AGAIN (optional, only on a computer with Python 3.12 set up)
+  See ml\README.md. Not needed to run or present WasteWise.

@@ -1,0 +1,181 @@
+@startuml
+!include _style.iuml
+!pragma layout smetana
+hide circle
+skinparam packageStyle rectangle
+title Implementation class diagram — MVC with a service layer
+
+package "VIEW  (frontend/src — React)" as V {
+  class "Pages (routes/*.tsx)" as Pages <<View>> {
+    Home · Scan · Dashboard · Rewards
+    Leaderboard · About · Contact / Help Center
+    HelpArticle · Tickets · Support · Phone
+    Login · Register
+  }
+  class "api.ts" as Api <<Facade>> {
+    + login() / register() / logout()
+    + scan() / confirmScan() / redeem()
+    + help() / helpArticle() / chat()
+    + contact() / myTickets() / ticket()
+  }
+  class "store.ts" as Store <<Observer>> {
+    - snapshot : {user, points, history, unread}
+    + subscribe(listener)
+    + refreshState() / refreshUnread()
+  }
+}
+
+package "CONTROLLER  (backend/src/controllers)" as C {
+  class AuthController {
+    + register(req, res)
+    + login(req, res)
+    + logout(req, res)
+    + me(req, res)
+  }
+  class ScanController {
+    + scan(req, res)
+    + confirm(req, res)
+    + catalog(req, res)
+  }
+  class RewardController {
+    + list(req, res)
+    + redeem(req, res)
+  }
+  class WalletController {
+    + getState(req, res)
+    + health(req, res)
+  }
+  class LeaderboardController {
+    + list(req, res)
+  }
+  class SupportController {
+    + send() / mine() / unread()
+    + get() / reply() / close()
+    + inbox()
+  }
+  class HelpController {
+    + index(req, res)
+    + article(req, res)
+  }
+  class ChatController {
+    + ask(req, res)
+  }
+}
+
+package "SERVICES  (backend/src/services — business rules)" as SV {
+  class AuthService {
+    + register(form)
+    + login(email, password)
+    + logout(token)
+    + userForToken(token)
+  }
+  class ScanService {
+    - pending : Map
+    + scan(userId, photo)
+    + confirm(userId, scanId, itemKey)
+  }
+  class RewardService {
+    + redeem(userId, rewardId)
+  }
+  class WalletService {
+    + getState(userId)
+  }
+  class SupportService {
+    + create(user, form)
+    + listMine() / inbox()
+    + reply() / close()
+  }
+  interface "VisionService" as Vision <<Strategy>> {
+    + detect(photo, catalog)
+  }
+  class LocalVisionService
+  class HybridVisionService <<Decorator>> {
+    + detect(photo, catalog)
+    - askVision(photo)
+  }
+  class GeminiVisionService
+  interface "AgentService" as Agent <<Strategy>> {
+    + ask(messages, user)
+    + answer(messages, user)
+  }
+  class LlmAgentService {
+    + facts(user, question)
+  }
+  class LocalAgentService {
+    + helpArticleFor(text)
+  }
+  class GeminiAgentService
+  class GeminiClient <<Adapter>>
+  class AgentTools {
+    + listAllItems() / listRewards()
+    + myPoints(user) / myRank(user)
+    + relevantArticles(question)
+  }
+}
+
+package "MODEL  (backend/src/models + config)" as M {
+  class Database <<Singleton>> {
+    - {static} instance
+    + {static} getInstance()
+    + prepare(sql)
+    + transaction(fn)
+  }
+  class UserModel {
+    + findById() / create()
+    + addPoints() / deductPoints()
+    + leaderboard()
+  }
+  class SessionModel
+  class CatalogModel
+  class ScanModel
+  class RewardModel
+  class TicketModel
+  class HelpArticleModel
+}
+
+Pages --> Api
+Pages --> Store
+Store --> Api
+Api ..> AuthController : HTTP /api
+Api ..> ScanController
+Api ..> ChatController
+
+AuthController --> AuthService
+ScanController --> ScanService
+RewardController --> RewardService
+WalletController --> WalletService
+SupportController --> SupportService
+ChatController --> Agent
+HelpController --> HelpArticleModel
+LeaderboardController --> UserModel
+
+ScanService --> Vision
+Vision <|.. LocalVisionService
+Vision <|.. HybridVisionService
+HybridVisionService --> LocalVisionService : trained model first
+Vision <|.. GeminiVisionService
+Agent <|.. LlmAgentService
+Agent <|.. LocalAgentService
+Agent <|.. GeminiAgentService
+LlmAgentService --> LocalAgentService : fallback
+LlmAgentService --> AgentTools
+LocalAgentService --> AgentTools
+GeminiAgentService --> GeminiClient
+GeminiVisionService --> GeminiClient
+SupportService --> LocalAgentService : instant answer
+
+AuthService --> UserModel
+AuthService --> SessionModel
+ScanService --> ScanModel
+ScanService --> CatalogModel
+RewardService --> RewardModel
+SupportService --> TicketModel
+AgentTools --> HelpArticleModel
+
+UserModel --> Database
+TicketModel --> Database
+ScanModel --> Database
+RewardModel --> Database
+
+
+@enduml

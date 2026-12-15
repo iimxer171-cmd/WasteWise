@@ -1,0 +1,27 @@
+@startuml
+!include _style.iuml
+!pragma layout smetana
+left to right direction
+
+node "Phone\n(Android / iPhone)" as phone {
+  artifact "Mobile browser\n(WasteWise web app)" as pb
+}
+
+node "Presentation laptop — Windows 10/11, 16 GB RAM, NVIDIA GPU" as laptop {
+  artifact "Browser\nhttp://localhost:4000" as lb
+  node "Node.js 26 (runtime/node)" as nodejs {
+    artifact "WasteWise back end\nExpress + TensorFlow.js" as be
+  }
+  node "llama-server (runtime/llama)" as ls {
+    artifact "Qwen3VL-8B-Instruct-Q4_K_M.gguf\n+ mmproj (vision part)" as gguf
+  }
+  database "wastewise.db\n(SQLite)" as db
+  folder "frontend/dist\nbuilt website" as dist
+}
+
+pb --> be : HTTP over Wi-Fi\n(start-for-phones.bat,\nno internet needed)
+lb --> be : HTTP 127.0.0.1:4000
+be --> ls : HTTP 127.0.0.1:8081
+be --> db : node:sqlite
+be --> dist : serves
+@enduml

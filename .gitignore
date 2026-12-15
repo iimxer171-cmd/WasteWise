@@ -1,0 +1,30 @@
+# Dependencies (reinstalled with npm install / pip)
+node_modules/
+ml/.venv/
+__pycache__/
+
+# Offline runtime: Node.js, llama.cpp and the 5-10 GB AI model files.
+# Too big for GitHub (100 MB per-file limit); see README for where they come from.
+runtime/
+
+# Local databases (contain accounts and password hashes; the server seeds a fresh one)
+database/*.db
+database/*.db-wal
+database/*.db-shm
+database/*.db-journal
+
+# Secrets
+.env
+*.env
+
+# Build output, logs, caches
+frontend/dist/
+frontend/.tanstack/
+*.log
+
+# Videos and music (too big for GitHub, and the song is copyrighted; share them separately)
+*.mp4
+*.mp3
+*.mov
+video/showcase/renders/
+video/showcase/.hyperframes/

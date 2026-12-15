@@ -1,0 +1,31 @@
+@startuml
+!include _style.iuml
+|User|
+start
+:Open the Rewards page;
+if (Signed in?) then (no)
+  :See "Sign in to redeem";
+  stop
+else (yes)
+endif
+:Press Redeem on a reward;
+|System|
+if (Reward exists?) then (no)
+  :Error "Unknown reward";
+  stop
+else (yes)
+endif
+:Begin transaction;
+if (Points >= cost?) then (no)
+  :Roll back;\nerror "Not enough points";
+  stop
+else (yes)
+endif
+:Deduct the cost from the balance;
+:Record the redemption with a code\n(WW-xxxxxx) and a ticket number;
+:Commit transaction;
+|User|
+:See the reward code and new balance;
+:Show the code to the partner;
+stop
+@enduml

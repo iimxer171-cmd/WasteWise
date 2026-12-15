@@ -1,0 +1,16 @@
+@startuml
+!include _style.iuml
+hide footbox
+title SSD-2  Redeem a reward
+actor "Registered User" as U
+participant ":WasteWise System" as S
+
+U -> S : listRewards()
+S --> U : rewards (name, partner, cost)
+U -> S : redeem(rewardId)
+alt enough points (also for a reward redeemed before)
+  S --> U : receipt(code, ticketId, remaining points)
+else not enough points
+  S --> U : error "Not enough points"
+end
+@enduml

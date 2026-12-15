@@ -1,0 +1,680 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// WasteWise showcase editor: composes the recorded frames in 3D (WebGL) with title cards, beat-timed transitions,
+// chapter labels and zoom-ins, plays the song, and records canvas + audio with MediaRecorder.
+const W = 1920, H = 1080, SC = W / 1280, FPS = 60, T = 1.0, INTRO = 4.4, OUTRO = 6.0;
+const log = (m) => fetch("/log", { method: "POST", body: String(m) });
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const easeOut = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const DEG = Math.PI / 180;
+
+// ---------- matrices (column-major)
+const M = {
+  mul(a, b) { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; },
+  id() { const o = new Float32Array(16); o[0] = o[5] = o[10] = o[15] = 1; return o; },
+  persp(fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2), o = new Float32Array(16); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = (2 * f * n) / (n - f); return o; },
+  tr(x, y, z) { const o = M.id(); o[12] = x; o[13] = y; o[14] = z; return o; },
+  sc(x, y, z = 1) { const o = M.id(); o[0] = x; o[5] = y; o[10] = z; return o; },
+  rx(a) { const o = M.id(), c = Math.cos(a), s = Math.sin(a); o[5] = c; o[6] = s; o[9] = -s; o[10] = c; return o; },
+  ry(a) { const o = M.id(), c = Math.cos(a), s = Math.sin(a); o[0] = c; o[2] = -s; o[8] = s; o[10] = c; return o; },
+  rz(a) { const o = M.id(), c = Math.cos(a), s = Math.sin(a); o[0] = c; o[1] = s; o[4] = -s; o[5] = c; return o; },
+  chain(...ms) { return ms.reduce((a, b) => M.mul(a, b)); },
+};
+const FOV = 40 * DEG, CAMZ = 4.5 / Math.tan(FOV / 2); // a 16x9 quad at z=0 exactly fills the frame
+const PROJ = M.mul(M.persp(FOV, W / H, 0.1, 100), M.tr(0, 0, -CAMZ));
+
+// ---------- WebGL
+const gl = document.getElementById("c").getContext("webgl", { preserveDrawingBuffer: true, antialias: true, premultipliedAlpha: false, alpha: false });
+function prog(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p); return p;
+}
+const quadBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW);
+
+const bgProg = prog(`attribute vec2 p; varying vec2 uv; void main(){ uv = p + 0.5; gl_Position = vec4(p * 2.0, 0.999, 1.0); }`, `
+precision highp float; varying vec2 uv; uniform float t, pulse;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){
+  vec2 q = uv; float asp = 16.0/9.0;
+  vec3 col = mix(vec3(0.004, 0.035, 0.022), vec3(0.012, 0.09, 0.055), q.y);
+  // drifting glows
+  for (int i = 0; i < 3; i++) { float fi = float(i);
+    vec2 c = vec2(0.5 + 0.38 * sin(t * (0.07 + 0.03 * fi) + fi * 2.1), 0.55 + 0.28 * cos(t * (0.05 + 0.02 * fi) + fi));
+    float d = length((q - c) * vec2(asp, 1.0)); col += vec3(0.05, 0.32, 0.18) * (0.5 + 0.5 * pulse) * exp(-d * d * 5.0) * 0.55; }
+  // perspective grid floor
+  float hz = 0.36;
+  if (q.y < hz) { float z = 0.11 / (hz - q.y + 0.0005); float x = (q.x - 0.5) * asp * z;
+    vec2 g = abs(fract(vec2(x * 0.9, z * 0.9 + t * 0.35)) - 0.5); float line = smoothstep(0.47, 0.5, max(g.x, g.y));
+    col += vec3(0.1, 0.9, 0.5) * line * clamp(1.6 / z, 0.0, 1.0) * (0.22 + 0.25 * pulse); }
+  col += vec3(0.1, 0.6, 0.35) * exp(-abs(q.y - hz) * 60.0) * 0.25;
+  // floating particles
+  vec2 pg = q * vec2(48.0 * asp, 48.0); pg.y -= t * 1.2; vec2 id = floor(pg), f = fract(pg) - 0.5;
+  float h = hash(id); if (h > 0.93) { float tw = 0.5 + 0.5 * sin(t * 2.0 + h * 40.0); col += vec3(0.4, 1.0, 0.7) * smoothstep(0.12, 0.0, length(f)) * tw * 0.5; }
+  // vignette
+  col *= 1.0 - 0.55 * pow(length((q - 0.5) * vec2(1.1, 1.3)), 2.2);
+  gl_FragColor = vec4(col, 1.0);
+}`);
+
+const qProg = prog(`attribute vec2 p; uniform mat4 mvp; varying vec2 uv; void main(){ uv = vec2(p.x + 0.5, 0.5 - p.y); gl_Position = mvp * vec4(p, 0.0, 1.0); }`, `
+precision highp float; varying vec2 uv; uniform sampler2D tex; uniform vec2 sizePx; uniform float radius, alpha, glow, shadow, tint, dim;
+float sdf(vec2 p, vec2 b, float r){ vec2 d = abs(p) - b + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
+void main(){
+  vec2 p = (uv - 0.5) * sizePx;
+  float d = sdf(p, sizePx * 0.5, radius);
+  if (shadow > 0.5) { float a = (1.0 - smoothstep(-40.0, 60.0, d)) * 0.65 * alpha; gl_FragColor = vec4(0.0, 0.0, 0.0, a); return; }
+  vec4 c = texture2D(tex, uv);
+  float inside = 1.0 - smoothstep(-1.0, 1.0, d);
+  vec3 rgb = mix(c.rgb, c.rgb * vec3(0.18, 0.55, 0.36), tint) * (1.0 - dim);
+  float rim = exp(-abs(d) * 0.35) * glow;
+  gl_FragColor = vec4(rgb + vec3(0.25, 1.0, 0.6) * rim * 0.6, (c.a * inside + rim * 0.5) * alpha);
+}`);
+
+function useQuad(p) { gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); const l = gl.getAttribLocation(p, "p"); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); }
+const U = (p, n) => gl.getUniformLocation(p, n);
+const qU = Object.fromEntries(["mvp", "tex", "sizePx", "radius", "alpha", "glow", "shadow", "tint", "dim"].map((n) => [n, U(qProg, n)]));
+function newTex() { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+function upload(tex, src) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
+/** Draws a textured quad. model maps the unit quad to world units (16 x 9 = full frame at z=0). */
+function drawQuad(tex, model, { px = [W, H], radius = 18, alpha = 1, glow = 0, shadow = false, tint = 0, dim = 0, proj = PROJ } = {}) {
+  useQuad(qProg); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniformMatrix4fv(qU.mvp, false, M.mul(proj, model)); gl.uniform1i(qU.tex, 0); gl.uniform2f(qU.sizePx, px[0], px[1]);
+  gl.uniform1f(qU.radius, radius); gl.uniform1f(qU.alpha, alpha); gl.uniform1f(qU.glow, glow); gl.uniform1f(qU.shadow, shadow ? 1 : 0); gl.uniform1f(qU.tint, tint); gl.uniform1f(qU.dim, dim);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+const ORTHO = (() => { const o = M.id(); o[0] = 2 / 16; o[5] = 2 / 9; o[10] = -0.01; return o; })(); // flat overlay, world units = 16 x 9
+
+// ---------- 2D text cards
+function card(w, h, draw) { const c = document.createElement("canvas"); c.width = Math.round(w * SC); c.height = Math.round(h * SC); const g = c.getContext("2d"); g.scale(SC, SC); draw(g, w, h); const t = newTex(); upload(t, c); return { tex: t, w, h }; }
+const GREEN = "#4ade80", MINT = "#eafff2";
+
+// ---------- data
+let D, frames, song, beats = [], env = [], envRate = 1;
+async function loadAll() {
+  D = await (await fetch("/data.json")).json();
+  frames = D.frames;
+  for (const [fam, url, style] of [["Bricolage", "/font/bricolage.woff2", "normal"], ["Instrument", "/font/instrument-italic.woff2", "italic"]]) {
+    const f = new FontFace(fam, `url(${url})`, { style, weight: fam === "Bricolage" ? "200 800" : "400" }); await f.load(); document.fonts.add(f);
+  }
+  const ctx = new AudioContext({ sampleRate: 48000 });
+  // The song is a 16-bit PCM WAV, read directly (headless Edge cannot decode audio files itself).
+  // fetched in 1 MB pieces: headless Edge answers one large download with an empty 204
+  const first = await fetch("/songpart/0"), totalLen = +first.headers.get("X-Total"), raw = new Uint8Array(totalLen);
+  raw.set(new Uint8Array(await first.arrayBuffer()), 0);
+  for (let i = 1; i * 1048576 < totalLen; i++) raw.set(new Uint8Array(await (await fetch("/songpart/" + i)).arrayBuffer()), i * 1048576);
+  log(`song loaded: ${totalLen} bytes`);
+  const wav = new DataView(raw.buffer);
+  const chs = wav.getUint16(22, true), sr = wav.getUint32(24, true), n = (wav.byteLength - 44) / (2 * chs);
+  const buf = ctx.createBuffer(chs, n, sr), data = [...Array(chs)].map((_, c) => buf.getChannelData(c));
+  for (let i = 0, o = 44; i < n; i++) for (let c = 0; c < chs; c++, o += 2) data[c][i] = wav.getInt16(o, true) / 32768;
+  song = { ctx, buf };
+  await analyseBeats();
+}
+
+// Bass onsets → beat grid (tempo by autocorrelation) and a "kick" envelope for pulsing.
+async function analyseBeats() {
+  const src = song.buf, off = new OfflineAudioContext(1, src.length, src.sampleRate);
+  const n = off.createBufferSource(); n.buffer = src; const lp = off.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 160;
+  n.connect(lp); lp.connect(off.destination); n.start(); const low = (await off.startRendering()).getChannelData(0);
+  const hop = 512; envRate = src.sampleRate / hop; const rms = [];
+  for (let i = 0; i + hop <= low.length; i += hop) { let s = 0; for (let j = i; j < i + hop; j++) s += low[j] * low[j]; rms.push(Math.sqrt(s / hop)); }
+  const onset = rms.map((v, i) => { let m = 0; const a = Math.max(0, i - 18); for (let j = a; j < i; j++) m += rms[j]; m /= Math.max(1, i - a); return Math.max(0, v - m * 1.15); });
+  const mx = Math.max(...onset) || 1; env = onset.map((v) => v / mx);
+  let best = 0, bestLag = 0;
+  for (let lag = Math.round(envRate * 0.4); lag <= Math.round(envRate * 1.0); lag++) { let s = 0; for (let i = lag; i < env.length; i++) s += env[i] * env[i - lag]; if (s > best) { best = s; bestLag = lag; } }
+  let bestPh = 0, bestS = -1;
+  for (let ph = 0; ph < bestLag; ph++) { let s = 0; for (let i = ph; i < env.length; i += bestLag) s += env[i]; if (s > bestS) { bestS = s; bestPh = ph; } }
+  const period = bestLag / envRate;
+  for (let t = bestPh / envRate; t < src.duration * 3; t += period) beats.push(t);
+  log(`song ${src.duration.toFixed(1)} s, tempo ${(60 / period).toFixed(1)} bpm`);
+}
+const songTime = (t) => (song ? t % song.buf.duration : t);
+function pulse(t) { // decaying kick envelope at the song position
+  const i = Math.floor(songTime(t) * envRate); let p = 0;
+  for (let k = 0; k < 12; k++) if (env[i - k] !== undefined) p = Math.max(p, env[i - k] * Math.exp(-k / 5)); return p;
+}
+
+// ---------- edit decision list
+let clips = [], outroStart = 0, total = 0, introOut = 0;
+const LABELS = { home: "Welcome", signin: "Sign in", scan: "AI scanner", dashboard: "Dashboard", rewards: "Rewards", leaderboard: "Leaderboard", chat: "AI helper", help: "Help Center", end: "Recap" };
+const STYLES = ["cube", "zoom", "flip", "swing"];
+function snap(t, back = 0.7, fwd = 0.08) { let b = null; for (const x of beats) if (x >= t - back && x <= t + fwd && (b === null || Math.abs(x - t) < Math.abs(b - t))) b = x; return b ?? t; }
+function layout() {
+  const m = D.marks, end = D.end;
+  introOut = snap(INTRO - T);
+  let S = introOut, n = 0;
+  for (let k = 0; k < m.length; k++) {
+    const from = m[k].v, to = k + 1 < m.length ? m[k + 1].v : end;
+    const clip = { name: m[k].name, label: LABELS[m[k].name] ?? m[k].name, from, to, S, n: ++n, style: STYLES[k % STYLES.length] };
+    const len = to - from;
+    clip.out = snap(S + len - T); // transition out starts here (on a beat)
+    clips.push(clip); S = clip.out;
+  }
+  outroStart = S; total = outroStart + T + OUTRO;
+  for (const c of clips) c.labelTex = card(520, 92, (g, w, h) => {
+    g.font = "600 30px Bricolage"; const txt = c.label.toUpperCase(), num = String(c.n).padStart(2, "0");
+    const tw = g.measureText(txt).width + 120; g.fillStyle = "rgba(4,22,14,0.85)"; g.strokeStyle = "rgba(74,222,128,0.6)"; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(4, 14, tw, 64, 32); g.fill(); g.stroke();
+    g.fillStyle = GREEN; g.font = "700 26px Bricolage"; g.fillText(num, 32, 56); g.fillStyle = MINT; g.font = "600 28px Bricolage"; g.fillText(txt, 80, 57);
+  });
+  log(`edit: ${clips.length} scenes, video ${total.toFixed(1)} s`);
+}
+
+// ---------- frame lookup
+function frameAt(v) { let lo = 0, hi = frames.length - 1; if (v <= frames[0].v) return frames[0].name;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (frames[mid].v <= v) lo = mid; else hi = mid - 1; } return frames[lo].name; }
+const clipV = (c, t) => clamp(c.from + (t - c.S), c.from, c.to - 0.001);
+function activeClips(t) { return clips.filter((c) => t >= c.S && t < c.out + T); }
+
+// ---------- poses
+const BASE = 0.86;
+function holdPose(c, t, pl) {
+  const ph = c.n * 1.7;
+  let s = BASE * (1 + 0.006 * pl), ry = 5.5 * Math.sin(0.23 * t + ph) * DEG, rx = -2.5 * Math.sin(0.19 * t + ph) * DEG, tx = 0, ty = 0.08, tz = 0;
+  // zoom-ins on key moments
+  for (const z of D.punches) if (z.scene === c.name) {
+    const local = clipV(c, t) - z.v; if (local < 0 || local > z.dur) continue;
+    const k = easeOut(Math.min(local / 0.7, 1)) * (1 - ease(clamp((local - (z.dur - 0.7)) / 0.7, 0, 1)));
+    const Z = 1 + (z.zoom - 1) * k;
+    s = s * (1 - k) + 1.0 * k * Z; ry *= 1 - k; rx *= 1 - k; ty *= 1 - k;
+    tx = -((z.cx - 640) / 80) * s * k * 1.0; ty += ((z.cy - 360) / 80) * s * k * 1.0;
+  }
+  return { s, rx, ry, rz: 0, tx, ty, tz };
+}
+function model(p, pivotZ = 0) { return M.chain(M.tr(p.tx, p.ty, p.tz), M.tr(0, 0, -pivotZ), M.ry(p.ry), M.rx(p.rx), M.rz(p.rz), M.tr(0, 0, pivotZ), M.sc(16 * p.s, 9 * p.s)); }
+/** Pose of a clip (or card) leaving (dir=-1) or entering (dir=+1) during a transition, p in 0..1 */
+function transPose(base, style, p, dir) {
+  const q = { ...base }, e = ease(p);
+  let alpha = 1, pivot = 0;
+  // cube: turn around an axis behind the screen
+  if (style === "cube") { const half = 8 * base.s; pivot = half; q.ry += (dir < 0 ? -90 * e : 90 * (1 - e)) * DEG; q.tz -= Math.sin(e * Math.PI) * 2.2; }
+  else if (style === "zoom") { if (dir < 0) { q.s *= 1 + 0.9 * e; alpha = 1 - e; } else { q.s *= 0.55 + 0.45 * e; q.rz = (1 - e) * -8 * DEG; alpha = Math.min(1, e * 1.6); } }
+  else if (style === "flip") { if (dir < 0) { q.rx += 80 * e * DEG; q.ty -= 4 * e * e; alpha = 1 - e * e; } else { q.rx += -80 * (1 - e) * DEG; q.ty += 4 * (1 - e) * (1 - e); alpha = 1 - (1 - e) * (1 - e); } }
+  else { if (dir < 0) { q.tx -= 22 * e; q.ry += 38 * e * DEG; q.tz -= 3 * e; } else { q.tx += 22 * (1 - e); q.ry -= 38 * (1 - e) * DEG; q.tz -= 3 * (1 - e); } }
+  return { pose: q, alpha, pivot };
+}
+
+// ---------- title cards (intro / outro)
+let logoTex, titleTex, titleBackTex, tagTex, subTex, out1Tex, out2Tex, out3Tex;
+function makeCards() {
+  const title = (fill) => card(1100, 260, (g, w, h) => { g.font = "800 200px Bricolage"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = fill; g.fillText("WasteWise", w / 2, h / 2 + 8); });
+  titleTex = title(MINT); titleBackTex = title("#0f6b3c");
+  logoTex = card(220, 220, (g) => { const gr = g.createLinearGradient(0, 0, 220, 220); gr.addColorStop(0, "#22c55e"); gr.addColorStop(1, "#5eead4");
+    g.fillStyle = gr; g.beginPath(); g.arc(110, 110, 100, 0, 7); g.fill(); g.strokeStyle = "#04140c"; g.lineWidth = 12; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(70, 150); g.bezierCurveTo(60, 80, 110, 55, 160, 60); g.bezierCurveTo(165, 115, 130, 160, 70, 150); g.stroke(); g.beginPath(); g.moveTo(70, 150); g.quadraticCurveTo(105, 115, 130, 95); g.stroke(); });
+  const line = (txt, font, color, w = 1200, h = 90) => card(w, h, (g) => { g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color; g.fillText(txt, w / 2, h / 2); });
+  tagTex = card(1200, 110, (g, w, h) => { g.textBaseline = "middle"; g.font = "700 64px Bricolage"; const a = "Snap. Recycle. ", b = "Earn.";
+    g.font = "700 64px Bricolage"; const wa = g.measureText(a).width; g.font = "italic 72px Instrument"; const wb = g.measureText(b).width; const x = (w - wa - wb) / 2;
+    g.font = "700 64px Bricolage"; g.fillStyle = MINT; g.fillText(a, x, h / 2); g.font = "italic 72px Instrument"; g.fillStyle = GREEN; g.fillText(b, x + wa, h / 2 + 2); });
+  subTex = line("AI recycling rewards  ·  runs 100% offline", "500 30px Bricolage", "#a7f3c8");
+  out1Tex = line("Our trained scanner  +  Qwen3-VL vision AI", "600 40px Bricolage", MINT);
+  out2Tex = line("Website, database and AI all on one laptop: no internet", "500 30px Bricolage", "#a7f3c8");
+  out3Tex = tagTex;
+}
+/** A 3D extruded title: the same text drawn in layers going back in depth. */
+function drawTitle(model0, alpha) {
+  for (let i = 14; i >= 1; i--) drawQuad(titleBackTex.tex, M.mul(model0, M.tr(0, 0, -0.035 * i)), { px: [1100, 260], radius: 0, alpha: alpha * (0.9 - i * 0.03) });
+  drawQuad(titleTex.tex, model0, { px: [1100, 260], radius: 0, alpha });
+}
+// A flat text card placed at (x, y) world units inside `parent` (a transform in world units).
+const flat = (tex, w, h, x, y, s = 1, alpha = 1, proj = PROJ, parent = M.id()) => drawQuad(tex, M.chain(parent, M.tr(x, y, 0), M.sc((w / 80) * s, (h / 80) * s)), { px: [w, h], radius: 0, alpha, proj });
+
+function drawIntro(t, out) { // out: 0..1 progress of the transition away
+  const tr = out > 0 ? transPose({ s: 1, rx: 0, ry: 0, rz: 0, tx: 0, ty: 0, tz: 0 }, "cube", out, -1) : null;
+  const wrap = tr ? model(tr.pose, tr.pivot) : model({ s: 1, rx: 0, ry: 0, rz: 0, tx: 0, ty: 0, tz: 0 }); const A = tr ? tr.alpha * (1 - ease(Math.min(1, out * 1.6))) : 1; // fade while turning away
+  const W0 = M.sc(1 / 16, 1 / 9); // undo the 16x9 scale in model(): children use world units
+  const parent = M.mul(wrap, W0);
+  const lp = easeOut(clamp(t / 0.7, 0, 1)), sp = 0.3 + 0.7 * lp + 0.05 * Math.sin(t * 3) * (1 - lp);
+  drawQuad(logoTex.tex, M.chain(parent, M.tr(0, 2.55, 0), M.ry((1 - lp) * 180 * DEG), M.sc(2.4 * sp, 2.4 * sp)), { px: [220, 220], radius: 0, alpha: A * lp });
+  const tp = easeOut(clamp((t - 0.35) / 1.2, 0, 1));
+  const tm = M.chain(parent, M.tr(0, 0.35, -7 * (1 - tp)), M.ry((-70 * (1 - tp) + 9 * Math.sin(t * 0.8) * tp) * DEG), M.rx(6 * Math.sin(t * 0.6) * DEG * tp), M.sc(13.75, 3.25));
+  drawTitle(tm, A * clamp(tp * 1.4, 0, 1));
+  const gp = easeOut(clamp((t - 1.3) / 0.8, 0, 1)); flat(tagTex.tex, 1200, 110, 0, -2.0 - 0.6 * (1 - gp), 1, A * gp, PROJ, parent);
+  const bp = easeOut(clamp((t - 1.9) / 0.8, 0, 1)); flat(subTex.tex, 1200, 90, 0, -3.0 - 0.5 * (1 - bp), 1, A * bp, PROJ, parent);
+}
+function drawOutro(t, inP) { // t: seconds since outro start (incl. transition), inP: 0..1 entering
+  const tr = inP < 1 ? transPose({ s: 1, rx: 0, ry: 0, rz: 0, tx: 0, ty: 0, tz: 0 }, "cube", inP, 1) : null;
+  const parent = M.mul(tr ? model(tr.pose, tr.pivot) : model({ s: 1, rx: 0, ry: 0, rz: 0, tx: 0, ty: 0, tz: 0 }), M.sc(1 / 16, 1 / 9)); const A = (tr ? tr.alpha : 1);
+  const u = t - T, fade = 1 - clamp((t - (T + OUTRO - 1.2)) / 1.2, 0, 1);
+  drawQuad(logoTex.tex, M.chain(parent, M.tr(0, 2.7, 0), M.ry(t * 50 * DEG), M.sc(1.9, 1.9)), { px: [220, 220], radius: 0, alpha: A * fade });
+  drawTitle(M.chain(parent, M.tr(0, 0.75, 0), M.ry(10 * Math.sin(t * 0.7) * DEG), M.rx(5 * Math.sin(t * 0.5) * DEG), M.sc(11, 2.6)), A * fade);
+  [[out1Tex, 1200, 90, -1.25, 0.2], [out2Tex, 1200, 90, -2.1, 0.55], [out3Tex, 1200, 110, -3.25, 0.9]].forEach(([tx, w, h, y, d]) => {
+    const k = easeOut(clamp((u - d) / 0.7, 0, 1)); flat(tx.tex, w, h, 0, y - 0.4 * (1 - k), 1, A * k * fade, PROJ, parent);
+  });
+}
+
+// ---------- one output frame
+const texCache = new Map(); // frame name -> {tex, bmp promise}
+const bmps = new Map();
+async function loadBmp(n) { for (let i = 0; ; i++) { try { const r = await fetch("/frames/" + n); if (!r.ok) throw new Error("HTTP " + r.status); return await createImageBitmap(await r.blob()); } catch (e) { if (i >= 6) throw e; await new Promise((res) => setTimeout(res, 200 * (i + 1))); } } }
+const fetchBmp = (n) => { if (!bmps.has(n)) { const p = loadBmp(n); p.catch(() => bmps.delete(n)); bmps.set(n, p); } return bmps.get(n); }; // retries: a busy server can drop a request
+const slots = [newTex(), newTex()];
+function neededAt(t) { return activeClips(t).map((c) => frameAt(clipV(c, t))); }
+
+let bgU;
+async function render(t) {
+  const pl = pulse(t);
+  gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  useQuad(bgProg); bgU ??= { t: U(bgProg, "t"), pulse: U(bgProg, "pulse") }; gl.uniform1f(bgU.t, t); gl.uniform1f(bgU.pulse, pl); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  if (t < introOut + T) drawIntro(t, t > introOut ? (t - introOut) / T : 0);
+  if (t >= outroStart) drawOutro(t - outroStart, clamp((t - outroStart) / T, 0, 1));
+
+  const act = activeClips(t);
+  // draw the leaving clip last when it is bigger (zoom) so it stays on top; otherwise incoming on top
+  const items = [];
+  for (const c of act) {
+    let p = holdPose(c, t, pl), alpha = 1, pivot = 0, phase = "hold";
+    if (t < c.S + T) { const prev = clips[c.n - 2]; const style = prev ? prev.style : "cube"; const r = transPose(p, style, (t - c.S) / T, 1); p = r.pose; alpha = r.alpha; pivot = r.pivot; phase = "in"; }
+    if (t >= c.out) { const r = transPose(p, c.style, (t - c.out) / T, -1); p = r.pose; alpha *= r.alpha; pivot = r.pivot; phase = "out"; }
+    items.push({ c, p, alpha, pivot, phase });
+  }
+  items.sort((a, b) => (a.phase === "out" && a.c.style === "zoom") - (b.phase === "out" && b.c.style === "zoom"));
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i], bmp = await fetchBmp(frameAt(clipV(it.c, t)));
+    upload(slots[i], bmp);
+    const m = model(it.p, it.pivot);
+    drawQuad(slots[i], M.mul(m, M.sc(1.06, 1.1)), { shadow: true, alpha: it.alpha * 0.9 });
+    drawQuad(slots[i], m, { radius: 24, alpha: it.alpha, glow: 0.35 + 0.65 * pl });
+  }
+  // chapter label
+  for (const c of act) {
+    const u = t - c.S - 0.55; if (u < 0 || u > 3.2) continue;
+    const k = easeOut(clamp(u / 0.5, 0, 1)) * (1 - ease(clamp((u - 2.6) / 0.6, 0, 1)));
+    flat(c.labelTex.tex, 520, 92, -8 + 3.25 + 0.15 - 3 * (1 - k), 4.5 - 0.62, 1, k, ORTHO);
+  }
+}
+
+
+
+
+
+// ======================================================================================================
+// Edit v2: snap-free transitions (each transition is its own transform, applied on top of the screen's pose),
+// a depth-tested cube, motion blur during movement, zoom-ins in every scene, and animated captions.
+// ======================================================================================================
+const smoother = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10)); // quintic smootherstep
+const easeOutQuint = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 5));
+const easeInCubic = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x);
+const TR = 0.85; // transition length (s): short, so it never takes over the screen
+// BASE (0.86) is shared with the first editor
+const STYLES2 = ["slide", "zoom"];
+const LABELS2 = { home: "Welcome", signin: "Sign in", scan: "The AI scanner", dashboard: "Your dashboard", rewards: "Rewards", leaderboard: "Leaderboard", chat: "AI helper", help: "Help Center", end: "That's WasteWise" };
+
+// Friendlier captions, keyed by the line the recorder noted. *words* are the accent (serif italic, green).
+const COPY = {
+  "WasteWise: snap a photo of your waste, earn rewards": ["Meet *WasteWise.*", "Snap your waste, earn real rewards."],
+  "Runs completely offline: the website and its AI live on this laptop": ["No internet? *No problem.*", "The website and its AI live right here on the laptop."],
+  "Sign in": ["Jump *right in.*", "One account for your points, rewards and history."],
+  "Scan an item: our trained AI model looks first": ["Snap *any* bottle, can or box.", "Our own trained model takes the first look."],
+  "Not sure? The vision AI (Qwen3-VL) reads the label too": ["Not sure? A second AI *reads the label.*", "Qwen3-VL double-checks tricky items like this Fury bottle."],
+  "You confirm the exact item: points are added": ["Tap to confirm, *points land instantly.*", "You always choose the exact item."],
+  "Your dashboard: points, history and real environmental impact": ["Watch your *impact* grow.", "Energy, water and landfill saved, from real figures."],
+  "Spend your points on rewards from local partners": ["Treat yourself, *sustainably.*", "Spend points on rewards from local partners."],
+  "Every reward code is kept in My rewards": ["Every code, *saved for later.*", "Find them anytime under My rewards."],
+  "Climb the leaderboard": ["Climb the *Cairo* leaderboard.", "See how you rank against other recyclers."],
+  "Ask the offline AI helper anything about WasteWise": ["Got a question? *Just ask.*", "The AI helper works offline, in English or Arabic."],
+  "It answers from your real data, in English or Arabic": ["Answers from *your own data.*", "Points, rewards and help articles, never made up."],
+  "Help Center and support tickets, all on this computer": ["Help is *one click away.*", "24 articles and real support tickets, all offline."],
+  "WasteWise: trained scanner + Qwen3-VL, 100% offline": ["Small habits, *big impact.*", "Trained scanner + Qwen3-VL vision AI, 100% offline."],
+};
+
+let clips2 = [], caps = [];
+function layout2() {
+  const sc = D.scenes, end = D.end;
+  introOut = snap(INTRO - TR);
+  let S = introOut;
+  for (let k = 0; k < sc.length; k++) {
+    const from = sc[k].from, to = k + 1 < sc.length ? sc[k + 1].from : end;
+    const c = { name: sc[k].name, label: LABELS2[sc[k].name] ?? sc[k].name, from, to, S, n: k + 1, style: STYLES2[k % STYLES2.length] };
+    c.out = snap(S + (to - from) - TR, 0.6, 0.05);
+    clips2.push(c); S = c.out;
+  }
+  outroStart = S; total = outroStart + TR + OUTRO;
+  // captions → output time (inside the clip that is showing that moment of the recording)
+  const raw = D.captions.filter((x) => x.text);
+  for (let i = 0; i < raw.length; i++) {
+    // a caption noted just before a page switch belongs to the scene that is about to start
+    const owner = (r) => clips2.find((c) => c.from > r && c.from - r < 2.6) || clips2.find((c) => r >= c.from && r < c.to);
+    const r = raw[i].t, c = owner(r);
+    if (!c) continue;
+    const t0 = Math.max(c.S + TR + 0.2, c.S + (r - c.from)); // never while a transition is running
+    const nextR = raw[i + 1]?.t;
+    const nc = nextR !== undefined ? owner(nextR) : null;
+    let t1 = nc ? Math.max(nc.S + TR * 0.7, nc.S + (nextR - nc.from)) - 0.15 : c.out + TR;
+    t1 = Math.min(t1, t0 + 5.2, c.out - 0.15);
+    if (t1 - t0 < 1.6) continue;
+    const copy = COPY[raw[i].text] ?? [raw[i].text, ""];
+    caps.push({ t0, t1, line: copy[0], sub: copy[1] });
+  }
+  // the last caption ("Small habits...") plays over the end scene; the outro has its own titles
+  log(`edit v2: ${clips2.length} scenes, ${caps.length} captions, video ${total.toFixed(1)} s; transitions at ${[introOut, ...clips2.map((c) => c.out)].map((x) => x.toFixed(2)).join(", ")}`);
+}
+
+// ---------- captions: word-by-word reveal with an accent underline
+const FONT_LINE = "700 48px Bricolage", FONT_ACC = "italic 57px Instrument", FONT_SUB = "500 22px Bricolage";
+function buildCaption(cp) {
+  const meas = document.createElement("canvas").getContext("2d");
+  const tokens = []; let acc = false;
+  for (const part of cp.line.split(/(\*)/)) { if (part === "*") { acc = !acc; continue; } for (const w of part.split(" ")) if (w) tokens.push({ w, acc }); }
+  let x = 0;
+  cp.words = tokens.map((tk) => {
+    meas.font = tk.acc ? FONT_ACC : FONT_LINE; const w = Math.ceil(meas.measureText(tk.w).width) + 4;
+    const tex = card(w + 16, 84, (g) => { g.font = tk.acc ? FONT_ACC : FONT_LINE; g.fillStyle = tk.acc ? "#5ef59a" : "#f1fff6"; g.textBaseline = "alphabetic";
+      g.shadowColor = "rgba(0,0,0,0.55)"; g.shadowBlur = 14; g.shadowOffsetY = 3; g.fillText(tk.w, 8, 62); });
+    meas.font = FONT_LINE; const space = meas.measureText(" ").width;
+    const o = { ...tk, x, w, tex }; x += w + space * 0.9; return o;
+  });
+  cp.width = x;
+  const accW = cp.words.filter((w) => w.acc); cp.accFrom = accW.length ? accW[0].x : null; cp.accTo = accW.length ? accW[accW.length - 1].x + accW[accW.length - 1].w : null;
+  meas.font = FONT_SUB; const sw = Math.ceil(meas.measureText(cp.sub).width) + 20;
+  cp.subTex = card(sw, 40, (g) => { g.font = FONT_SUB; g.fillStyle = "#bff7d6"; g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = 10; g.fillText(cp.sub, 4, 27); }); cp.subW = sw;
+  // frosted panel behind the caption, sized to the text
+  cp.panelW = Math.ceil(Math.max(cp.width, sw) + 64); cp.panelH = 150;
+  cp.panelTex = card(cp.panelW, cp.panelH, (g, w, h) => { g.fillStyle = "rgba(3,17,11,0.82)"; g.strokeStyle = "rgba(74,222,128,0.35)"; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(1, 1, w - 2, h - 2, 26); g.fill(); g.stroke();
+    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "rgba(74,222,128,0.16)"); gr.addColorStop(1, "rgba(74,222,128,0)"); g.fillStyle = gr; g.beginPath(); g.roundRect(1, 1, w - 2, h - 2, 26); g.fill(); });
+}
+let shadeTex, lineTex;
+function makeCaptionAssets() {
+  shadeTex = card(1280, 300, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "rgba(1,10,6,0)"); gr.addColorStop(0.55, "rgba(1,10,6,0.55)"); gr.addColorStop(1, "rgba(1,10,6,0.85)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  lineTex = card(8, 8, (g) => { g.fillStyle = "#4ade80"; g.fillRect(0, 0, 8, 8); });
+  caps.forEach(buildCaption);
+  for (const c of clips2) c.labelTex2 = card(460, 70, (g) => {
+    g.font = "italic 34px Instrument"; const lw = g.measureText(c.label).width + 118;
+    g.fillStyle = "rgba(3,17,11,0.8)"; g.strokeStyle = "rgba(74,222,128,0.3)"; g.lineWidth = 1.2; g.beginPath(); g.roundRect(1, 8, lw, 52, 26); g.fill(); g.stroke();
+    g.font = "700 22px Bricolage"; g.fillStyle = "#4ade80"; g.fillText(String(c.n).padStart(2, "0"), 20, 42);
+    g.fillStyle = "rgba(74,222,128,0.7)"; g.fillRect(56, 33, 26, 2);
+    g.font = "italic 34px Instrument"; g.fillStyle = "#eafff2"; g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = 10; g.fillText(c.label, 92, 45);
+  });
+}
+// px (1280-space) → world quad
+const pxQuad = (x, y, w, h) => M.chain(M.tr((x + w / 2 - 640) / 80, (360 - (y + h / 2)) / 80, 0), M.sc(w / 80, h / 80));
+function drawCaptions(t) {
+  for (const cp of caps) {
+    if (t < cp.t0 - 0.05 || t > cp.t1 + 0.05) continue;
+    const out = easeInCubic(clamp((t - (cp.t1 - 0.5)) / 0.5, 0, 1));
+    const inShade = easeOutQuint(clamp((t - cp.t0) / 0.6, 0, 1)) * (1 - out);
+    drawQuad(shadeTex.tex, pxQuad(0, 720 - 300, 1280, 300), { px: [1280, 300], radius: 0, alpha: inShade * 0.6, proj: ORTHO });
+    const x0 = 78, yLine = 720 - 196, ySub = 720 - 104;
+    const pk = easeOutQuint(clamp((t - cp.t0) / 0.55, 0, 1)) * (1 - out);
+    drawQuad(cp.panelTex.tex, M.chain(pxQuad(x0 - 32, yLine - 6 + (1 - pk) * 16, cp.panelW, cp.panelH)), { px: [cp.panelW, cp.panelH], radius: 0, alpha: pk, proj: ORTHO });
+    cp.words.forEach((wd, i) => {
+      const p = easeOutQuint(clamp((t - cp.t0 - 0.12 - 0.065 * i) / 0.7, 0, 1));
+      const a = p * (1 - out), dy = (1 - p) * 26 - out * 14, s = 0.94 + 0.06 * p;
+      if (a <= 0.001) return;
+      const w = wd.w + 16, h = 84;
+      drawQuad(wd.tex.tex, M.chain(pxQuad(x0 + wd.x - 8, yLine + dy, w, h), M.sc(s, s)), { px: [w, h], radius: 0, alpha: a, proj: ORTHO });
+    });
+    if (cp.accFrom !== null) {
+      const lp = smoother(clamp((t - cp.t0 - 0.45 - 0.065 * cp.words.length) / 0.6, 0, 1)) * (1 - out);
+      const lw = (cp.accTo - cp.accFrom - 8) * lp;
+      if (lw > 1) drawQuad(lineTex.tex, pxQuad(x0 + cp.accFrom + 2, yLine + 74, lw, 3), { px: [lw, 3], radius: 1.5, alpha: 0.9 * (1 - out), proj: ORTHO });
+    }
+    const sp = easeOutQuint(clamp((t - cp.t0 - 0.35 - 0.05 * cp.words.length) / 0.7, 0, 1));
+    drawQuad(cp.subTex.tex, pxQuad(x0 - 4 + (1 - sp) * -18, ySub - out * 10, cp.subW, 40), { px: [cp.subW, 40], radius: 0, alpha: sp * (1 - out) * 0.95, proj: ORTHO });
+  }
+}
+
+// ---------- poses
+const clipV2 = (c, t) => clamp(c.from + (t - c.S), c.from, c.to - 0.001);
+function activeClips2(t) { return clips2.filter((c) => t >= c.S && t < c.out + TR); }
+// ---------- camera v3: tracks the pointer like a screen-recording app
+// One gentle zoom per burst of activity (clicks/typing close together), kept while you work, released when it goes quiet.
+// The view follows the pointer only when it nears the edge of the view (dead zone), with slow, damped motion.
+const ZOOM_ACT = 1.4, ZOOM_TYPE = 1.55, CAM_DT = 1 / 240;
+let cursorKeys = [], zones = [];
+function prepCamera() {
+  // pointer path: CSS glides 0.7 s from where it was to each target
+  let px = 640, py = 420; cursorKeys = [];
+  const aims = D.events.aims ?? [];
+  for (const a of aims) { cursorKeys.push({ v: a.v, fx: px, fy: py, tx: a.x, ty: a.y }); px = a.x; py = a.y; }
+  // activity zones
+  const raw = [];
+  for (const cl of D.events.clicks) raw.push({ a: (cl.aimV ?? cl.v - 0.8) - 0.35, b: cl.v + 1.3, z: ZOOM_ACT });
+  for (const ty of D.events.typing) raw.push({ a: ty.v0 - 0.4, b: ty.v1 + 1.1, z: ZOOM_TYPE });
+  raw.sort((p, q) => p.a - q.a);
+  for (const r of raw) { const l = zones[zones.length - 1]; if (l && r.a - l.b < 1.8) { l.b = Math.max(l.b, r.b); l.z = Math.max(l.z, r.z); } else zones.push({ ...r }); }
+  // scrolls and info moments interrupt / override
+  log(`camera: ${zones.length} activity zones from ${raw.length} actions`);
+}
+const glide = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+function cursorAt(v) {
+  let x = 640, y = 420;
+  for (const k of cursorKeys) { if (k.v > v) break; const p = glide((v - k.v) / 0.7); x = k.fx + (k.tx - k.fx) * p; y = k.fy + (k.ty - k.fy) * p; }
+  return { x, y };
+}
+function camTarget(v) {
+  for (const p of D.punches) if (p.info && v >= p.v && v <= p.v + p.dur) return { z: p.zoom, x: p.cx, y: p.cy, follow: false };
+  for (const sc of D.events.scrolls) if (v >= sc.v - 0.3 && v <= sc.v + sc.dur + 0.3) return { z: 1.0, x: 640, y: 360, follow: false };
+  for (const zn of zones) if (v >= zn.a && v <= zn.b) { const c = cursorAt(v); return { z: zn.z, x: c.x, y: c.y, follow: true }; }
+  return { z: 1.0, x: 640, y: 360, follow: false };
+}
+function buildCams() {
+  prepCamera();
+  const damp = (cur, vel, target, smooth) => { const om = 2 / smooth, x = om * CAM_DT, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const ch = cur - target, tmp = (vel + om * ch) * CAM_DT; return [target + (ch + tmp) * e, (vel - om * tmp) * e]; };
+  for (const c of clips2) {
+    const v0 = c.from - 0.5, n = Math.ceil((c.to + 0.2 - v0) / CAM_DT), arr = new Float32Array(n * 3);
+    const t0 = camTarget(c.from); const st = { z: 1.0, x: 640, y: 360, vz: 0, vx: 0, vy: 0 };
+    let aimX = 640, aimY = 360;
+    for (let i = 0; i < n; i++) {
+      const v = v0 + i * CAM_DT, tg = camTarget(v);
+      if (tg.follow) {
+        // dead zone: move the aim point only as far as needed to keep the pointer inside the middle 50% of the view
+        const vw = 1280 / Math.max(1, st.z), vh = 720 / Math.max(1, st.z), dzx = vw * 0.25, dzy = vh * 0.25;
+        if (tg.x < aimX - dzx) aimX = tg.x + dzx; else if (tg.x > aimX + dzx) aimX = tg.x - dzx;
+        if (tg.y < aimY - dzy) aimY = tg.y + dzy; else if (tg.y > aimY + dzy) aimY = tg.y - dzy;
+      } else { aimX = tg.x; aimY = tg.y; }
+      [st.z, st.vz] = damp(st.z, st.vz, tg.z, 0.8);
+      [st.x, st.vx] = damp(st.x, st.vx, aimX, 0.6); [st.y, st.vy] = damp(st.y, st.vy, aimY, 0.6);
+      arr[i * 3] = st.z; arr[i * 3 + 1] = st.x; arr[i * 3 + 2] = st.y;
+    }
+    c.cam = { v0, n, arr };
+  }
+}
+function camAt(c, v) {
+  const f = clamp((v - c.cam.v0) / CAM_DT, 0, c.cam.n - 1.001), i = Math.floor(f), k = f - i, A = c.cam.arr;
+  const g = (j) => A[i * 3 + j] * (1 - k) + A[(i + 1) * 3 + j] * k; return { z: g(0), x: g(1), y: g(2) };
+}
+/** The screen's pose while a scene plays: the tracking camera plus a constant, gentle 3D drift. */
+function holdMatrix(c, t, pl) {
+  const ph = c.n * 1.7, v = clipV2(c, t), cam = camAt(c, v);
+  // zoom 1 = the floating 3D screen; each 0.1 of zoom adds 0.1 of scale (1.4 → the page at about 1.26x)
+  const sFinal = Math.max(BASE, BASE + (cam.z - 1));
+  const flatK = smoother(clamp((sFinal - BASE) / 0.3, 0, 1));
+  const ry = 3.2 * (1 - 0.75 * flatK) * Math.sin(0.16 * t + ph) * DEG, rx = -1.6 * (1 - 0.75 * flatK) * Math.sin(0.13 * t + ph) * DEG;
+  let cx = cam.x, cy = cam.y;
+  if (sFinal > 1) { cx = clamp(cx, 640 / sFinal, 1280 - 640 / sFinal); cy = clamp(cy, 360 / sFinal, 720 - 360 / sFinal); }
+  const w = clamp((sFinal - 0.95) / 0.25, 0, 1);
+  const tx = -((cx - 640) / 80) * sFinal * w, ty = 0.06 * (1 - w) + ((cy - 360) / 80) * sFinal * w;
+  return M.chain(M.tr(tx, ty, 0), M.ry(ry), M.rx(rx), M.sc(16 * sFinal, 9 * sFinal));
+}/** The transition's own transform (world space, applied on top of the pose). Identity at p=0 (leaving) and p=1 (entering). */
+function transMatrix(style, p, dir) {
+  const e = smoother(p);
+  if (style === "cube" || style === "cubeV") {
+    const vert = style === "cubeV", half = (vert ? 4.5 : 8) * BASE * 1.05;
+    const ang = (dir < 0 ? -90 * e : 90 * (1 - e)) * DEG;
+    const pull = Math.sin(Math.PI * e) * (vert ? 2.2 : 3.4);
+    const rot = vert ? M.rx(-ang) : M.ry(ang);
+    return { m: M.chain(M.tr(0, 0, -pull), M.tr(0, 0, -half), rot, M.tr(0, 0, half)), alpha: 1, depth: true };
+  }
+  if (style === "zoom") { // gentle zoom-through crossfade
+    if (dir < 0) return { m: M.sc(1 + 0.18 * e, 1 + 0.18 * e), alpha: 1 - smoother(clamp(p * 1.3, 0, 1)), depth: false, top: true };
+    const k = 0.9 + 0.1 * e; return { m: M.sc(k, k), alpha: smoother(clamp(p * 1.3, 0, 1)), depth: false };
+  }
+  // slide: the next page pushes the current one aside, with a light 3D turn
+  const x = dir < 0 ? -18.5 * e : 18.5 * (1 - e), r = dir < 0 ? 12 * e : -12 * (1 - e), pull = Math.sin(Math.PI * e) * 1.2;
+  return { m: M.chain(M.tr(x, 0, -pull), M.ry(r * DEG)), alpha: 1, depth: false };
+}
+const inTransition = (t) => (t >= introOut && t < introOut + TR) || (t >= outroStart && t < outroStart + TR) || clips2.some((c) => t >= c.out && t < c.out + TR);
+function inZoomRamp(t) {
+  for (const c of activeClips2(t)) { const v = clipV2(c, t); for (const z of D.punches) if (z.scene === c.name) { const l = v - z.v; if ((l > 0 && l < 0.9) || (l > z.dur - 0.9 && l < z.dur)) return true; } }
+  return false;
+}
+
+// ---------- intro / outro (titles turn away / in as a cube, faded so the 3D lettering never peeks out)
+function drawIntro2(t) {
+  const out = t > introOut ? clamp((t - introOut) / TR, 0, 1) : 0;
+  const tr = out > 0 ? transMatrix("cube", out, -1) : { m: M.id(), alpha: 1 };
+  const parent = M.mul(tr.m, M.id());
+  const A = 1 - smoother(clamp(out * 1.5, 0, 1));
+  const lp = easeOutQuint(clamp(t / 0.9, 0, 1));
+  drawQuad(logoTex.tex, M.chain(parent, M.tr(0, 2.55, 0), M.ry((1 - lp) * 180 * DEG), M.sc(2.4 * (0.4 + 0.6 * lp), 2.4 * (0.4 + 0.6 * lp))), { px: [220, 220], radius: 0, alpha: A * lp });
+  const tp = easeOutQuint(clamp((t - 0.35) / 1.4, 0, 1));
+  drawTitle(M.chain(parent, M.tr(0, 0.35, -6 * (1 - tp)), M.ry((-60 * (1 - tp) + 7 * Math.sin(t * 0.8) * tp) * DEG), M.rx(5 * Math.sin(t * 0.6) * DEG * tp), M.sc(13.75, 3.25)), A * clamp(tp * 1.4, 0, 1));
+  const gp = easeOutQuint(clamp((t - 1.3) / 0.9, 0, 1)); flat(tagTex.tex, 1200, 110, 0, -2.0 - 0.5 * (1 - gp), 1, A * gp, PROJ, parent);
+  const bp = easeOutQuint(clamp((t - 1.9) / 0.9, 0, 1)); flat(subTex.tex, 1200, 90, 0, -3.0 - 0.4 * (1 - bp), 1, A * bp, PROJ, parent);
+}
+function drawOutro2(t) { // t since outroStart
+  const inP = clamp(t / TR, 0, 1), tr = inP < 1 ? transMatrix("cube", inP, 1) : { m: M.id() };
+  const parent = tr.m, A = smoother(clamp(inP * 1.6 - 0.3, 0, 1));
+  const u = t - TR, fade = 1 - smoother(clamp((t - (TR + OUTRO - 1.3)) / 1.3, 0, 1));
+  drawQuad(logoTex.tex, M.chain(parent, M.tr(0, 2.7, 0), M.ry(t * 45 * DEG), M.sc(1.9, 1.9)), { px: [220, 220], radius: 0, alpha: A * fade });
+  drawTitle(M.chain(parent, M.tr(0, 0.75, 0), M.ry(9 * Math.sin(t * 0.7) * DEG), M.rx(4 * Math.sin(t * 0.5) * DEG), M.sc(11, 2.6)), A * fade);
+  [[out1Tex, 1200, 90, -1.25, 0.25], [out2Tex, 1200, 90, -2.1, 0.6], [out3Tex, 1200, 110, -3.25, 0.95]].forEach(([tx, w, h, y, d]) => {
+    const k = easeOutQuint(clamp((u - d) / 0.8, 0, 1)); flat(tx.tex, w, h, 0, y - 0.35 * (1 - k), 1, A * k * fade, PROJ, parent);
+  });
+}
+
+// ---------- one frame
+const slots2 = [newTex(), newTex()];
+function neededAt2(t) { return activeClips2(t).map((c) => frameAt(clipV2(c, t))); }
+let bgU2;
+async function render2(t, ft = t) { // ft: moment whose recorded frame is shown (fixed across motion-blur samples)
+  const pl = pulse(t);
+  gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  useQuad(bgProg); bgU2 ??= { t: U(bgProg, "t"), pulse: U(bgProg, "pulse") }; gl.uniform1f(bgU2.t, t); gl.uniform1f(bgU2.pulse, pl); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  if (t < introOut + TR) drawIntro2(t);
+  if (t >= outroStart) drawOutro2(t - outroStart);
+
+  const items = [];
+  for (const c of activeClips2(t)) {
+    let tr = { m: M.id(), alpha: 1, depth: false }, phase = "hold";
+    if (t < c.S + TR) { const prev = clips2[c.n - 2]; tr = transMatrix(prev ? prev.style : "cube", (t - c.S) / TR, 1); phase = "in"; }
+    if (t >= c.out) { tr = transMatrix(c.style, (t - c.out) / TR, -1); phase = "out"; }
+    items.push({ c, m: M.mul(tr.m, holdMatrix(c, t, pl)), alpha: tr.alpha, depth: tr.depth, top: tr.top, phase });
+  }
+  items.sort((a, b) => (a.top ? 1 : 0) - (b.top ? 1 : 0));
+  // soft shadows first (no depth), then the screens (depth-tested for the cube so faces hide each other properly)
+  for (const it of items) drawQuad(slots2[0], M.mul(it.m, M.sc(1.05, 1.09)), { shadow: true, alpha: it.alpha * (it.depth ? 0.55 : 0.85) });
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i]; upload(slots2[i], await fetchBmp(frameAt(clipV2(it.c, ft))));
+    if (it.depth) { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); } else gl.disable(gl.DEPTH_TEST);
+    drawQuad(slots2[i], it.m, { radius: 24, alpha: it.alpha, glow: 0.3 + 0.55 * pl, px: [W, H] });
+  }
+  gl.disable(gl.DEPTH_TEST);
+  // chapter label (top left), then captions
+  for (const c of []) { // chapter labels removed: the captions already say where we are
+    const u = t - c.S - TR * 0.8; if (u < 0 || u > 3.4) continue;
+    const k = easeOutQuint(clamp(u / 0.7, 0, 1)) * (1 - easeInCubic(clamp((u - 2.8) / 0.6, 0, 1)));
+    drawQuad(c.labelTex2.tex, pxQuad(46 - 16 * (1 - k), 30, 460, 70), { px: [460, 70], radius: 0, alpha: k, proj: ORTHO });
+  }
+  drawCaptions(t);
+}
+
+// ---------- motion blur: average several moments within the frame while things move
+let fbo = null, fboTex = null, blitProg = null, blitU = null;
+function setupBlur() {
+  fboTex = newTex(); gl.bindTexture(gl.TEXTURE_2D, fboTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  const depth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, W, H);
+  fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  blitProg = prog(`attribute vec2 p; varying vec2 uv; void main(){ uv = p + 0.5; gl_Position = vec4(p * 2.0, 0.0, 1.0); }`,
+    `precision highp float; varying vec2 uv; uniform sampler2D tex; uniform float a; void main(){ gl_FragColor = vec4(texture2D(tex, uv).rgb, a); }`);
+  blitU = { tex: U(blitProg, "tex"), a: U(blitProg, "a") };
+}
+async function renderFrame(t) {
+  // motion blur on every frame: 8 samples in transitions, 4 otherwise (the camera is almost always moving)
+  const N = inTransition(t) ? 6 : 3, shutter = 0.4 / FPS; // like a film camera's 200° shutter
+  for (let i = 0; i < N; i++) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); await render2(t - shutter * (0.5 - i / (N - 1)), t);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST);
+    if (i === 0) gl.disable(gl.BLEND); else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
+    useQuad(blitProg); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboTex); gl.uniform1i(blitU.tex, 0); gl.uniform1f(blitU.a, 1 / (i + 1));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  gl.enable(gl.BLEND);
+}
+
+// ---------- modes
+const MODE2 = new URLSearchParams(location.search).get("mode") || (location.search.startsWith("?preview") ? "preview" : "");
+async function setup2() { await loadAll(); makeCards(); layout2(); buildCams(); makeCaptionAssets(); setupBlur(); }
+(async () => { try {
+  if (MODE2 === "preview") {
+    await setup2();
+    // motion report: largest change between consecutive 60 fps frames, for the camera and the screen as drawn
+    let mz = 0, mp = 0, at = "", prev = null;
+    for (let k = 0; k < total * FPS; k++) { const t = k / FPS; const c = activeClips2(t).find((c) => t >= c.S + TR && t < c.out); if (!c) { prev = null; continue; }
+      const cam = camAt(c, clipV2(c, t)); if (prev && prev.c === c) { const dz = Math.abs(cam.z - prev.z), dp = Math.hypot(cam.x - prev.x, cam.y - prev.y); if (dz > mz) mz = dz; if (dp > mp) { mp = dp; at = t.toFixed(2); } }
+      prev = { c, ...cam }; }
+    log(`motion: max zoom change per frame ${mz.toFixed(4)}, max pan per frame ${mp.toFixed(2)} px (at ${at} s)`);
+    const ts = decodeURIComponent(location.search.slice(9)).split(",").map(Number);
+    const sheet = document.createElement("canvas"); sheet.width = 4 * 480; sheet.height = Math.ceil(ts.length / 4) * 270; const g = sheet.getContext("2d");
+    for (let i = 0; i < ts.length; i++) { await renderFrame(ts[i]); g.drawImage(document.getElementById("c"), (i % 4) * 480, Math.floor(i / 4) * 270, 480, 270);
+      g.fillStyle = "#ff0"; g.font = "18px sans-serif"; g.fillText(ts[i].toFixed(2) + "s", (i % 4) * 480 + 6, Math.floor(i / 4) * 270 + 20); }
+    await fetch("/upload?type=image", { method: "POST", body: sheet.toDataURL("image/jpeg", 0.85) });
+  } else if (MODE2 === "video60") {
+    await setup2();
+    const N = Math.ceil(total * FPS), canvas = document.getElementById("c");
+    let pendingChunks = [], descSent = false, outCount = 0;
+    const flushChunks = async () => {
+      if (!pendingChunks.length) return; const batch = pendingChunks; pendingChunks = [];
+      const head = new TextEncoder().encode(JSON.stringify(batch.map((c) => ({ s: c.data.length, k: c.key ? 1 : 0, t: c.ts }))));
+      const lenBuf = new Uint8Array(4); new DataView(lenBuf.buffer).setUint32(0, head.length);
+      await fetch("/vchunks", { method: "POST", body: new Blob([lenBuf, head, ...batch.map((c) => c.data)]) });
+    };
+    const enc = new VideoEncoder({ output: (chunk, meta) => {
+      if (!descSent && meta?.decoderConfig?.description) { descSent = true; fetch("/avcc", { method: "POST", body: meta.decoderConfig.description }); }
+      const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); pendingChunks.push({ data, key: chunk.type === "key", ts: chunk.timestamp }); outCount++;
+    }, error: (e) => log("ERROR encoder " + e) });
+    let cfg;
+    for (const codec of ["avc1.640033", "avc1.640032", "avc1.64002A"]) {
+      const c = { codec, width: W, height: H, bitrate: 30_000_000, bitrateMode: "variable", framerate: FPS, latencyMode: "quality", avc: { format: "avc" } };
+      if ((await VideoEncoder.isConfigSupported(c)).supported) { cfg = c; break; }
+    }
+    enc.configure(cfg); log(`encoding ${N} frames at ${FPS} fps, ${W}x${H}, ${cfg.codec}`);
+    const started = performance.now();
+    for (let k = 0; k < N; k++) {
+      const t = k / FPS;
+      for (let a = 1; a < 12; a++) neededAt2((k + a) / FPS).forEach(fetchBmp);
+      const keep = new Set(neededAt2(t)); for (let a = -2; a < 12; a++) neededAt2((k + a) / FPS).forEach((n) => keep.add(n));
+      if (bmps.size > 60) for (const n of [...bmps.keys()]) if (!keep.has(n)) { bmps.get(n).then((b) => b.close()); bmps.delete(n); }
+      await renderFrame(t);
+      const vf = new VideoFrame(canvas, { timestamp: Math.round((k * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+      enc.encode(vf, { keyFrame: k % (FPS * 2) === 0 }); vf.close();
+      while (enc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 2));
+      if (pendingChunks.length >= 120) await flushChunks();
+      if (k % (FPS * 10) === 0) log(`frame ${k}/${N} (${((k / ((performance.now() - started) / 1000)) || 0).toFixed(1)} frames/s)`);
+    }
+    await enc.flush(); await flushChunks();
+    await fetch(`/vdone?frames=${N}&out=${outCount}&total=${total}`, { method: "POST" });
+  } else if (MODE2 === "audio") {
+    await setup2();
+    const ctx = song.ctx; await ctx.resume();
+    const dest = ctx.createMediaStreamDestination(), gain = ctx.createGain(); gain.connect(dest);
+    const src = ctx.createBufferSource(); src.buffer = song.buf; src.loop = true; src.connect(gain);
+    const mime = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
+    const rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: 256_000 }); const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.start(2000); const t0 = ctx.currentTime + 0.25;
+    gain.gain.setValueAtTime(0, t0); gain.gain.linearRampToValueAtTime(0.9, t0 + 1.2);
+    gain.gain.setValueAtTime(0.9, t0 + total - 3.5); gain.gain.linearRampToValueAtTime(0, t0 + total - 0.05);
+    src.start(t0); log(`recording ${total.toFixed(1)} s of music (${mime})`);
+    while (ctx.currentTime < t0 + total + 0.3) await new Promise((r) => setTimeout(r, 200));
+    rec.stop(); await new Promise((r) => (rec.onstop = r)); src.stop();
+    await fetch("/upload?type=" + encodeURIComponent(mime) + "&lead=0.25", { method: "POST", body: new Blob(chunks, { type: mime }) });
+  }
+} catch (e) { log("ERROR " + (e.stack || e)); } })();
+
+</script></body></html>

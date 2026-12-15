@@ -1,0 +1,26 @@
+@startuml
+!include _style.iuml
+|User|
+start
+:Type a question in the chat\nor the Help Center search;
+|Back end|
+if (Language model running?) then (yes)
+  :Read live facts from the database:\nitems, rewards, article list,\nthe user's points and rank;
+  :Find the 3 best-matching\nhelp articles (word matching);
+  :Send instructions + facts +\nfull articles + question;
+  |AI model (Qwen3, on the laptop)|
+  :Write a short answer\nin the user's language;
+  :Name the article used\n(SOURCE: article-id);
+  |Back end|
+  if (Answer empty or failed?) then (yes)
+    :Use the rule-based helper;
+  else (no)
+    :Remove the SOURCE line;\ncheck it against the search results;
+  endif
+else (no)
+  :Use the rule-based helper\n(intent rules + keyword match);
+endif
+|User|
+:See the answer with a link\nto the help article;
+stop
+@enduml

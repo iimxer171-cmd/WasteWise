@@ -1,0 +1,38 @@
+@startuml
+!include _style.iuml
+!pragma layout smetana
+top to bottom direction
+
+package "Client (laptop browser or phone on the same Wi-Fi)" as client {
+  component "React single-page app\n<<View>>\nroutes/*.tsx, components/*" as spa
+  component "api.ts <<Facade>>\nstore.ts <<Observer>>" as apiTs
+}
+
+package "Node.js back end — Express (one address, port 4000)" as server {
+  component "Middleware chain\nsecurity headers · session auth ·\nrequireAuth / requireStaff · errors" as mw
+  component "Routes  /api/*" as routes
+  component "Controllers <<Controller>>\nAuth · Scan · Reward · Wallet ·\nLeaderboard · Support · Help · Chat · Network" as ctl
+  component "Services (business rules)\nAuth · Scan · Reward · Wallet · Support ·\nHybridVision / LocalVision · LlmAgent / LocalAgent · TrainingData" as svc
+  component "Models <<Model>>\nUser · Session · Catalog · Scan · Reward ·\nTicket · HelpArticle" as mdl
+  component "Database <<Singleton>>" as dbs
+  component "Website files\nfrontend/dist" as dist
+}
+
+database "SQLite\ndatabase/wastewise.db\n9 tables" as db
+component "TensorFlow.js (WebAssembly)\ntrained MobileNetV2 material model\nbackend/ai-models" as tf
+component "llama-server (llama.cpp, Vulkan)\nQwen3-VL 8B — 127.0.0.1:8081\nchat + second opinion on scans\nruntime/llama, runtime/llm-model-vl" as llm
+component "Python 3.12 ML pipeline\nml/ (train, evaluate, export)" as ml
+
+spa --> apiTs
+apiTs --> mw : HTTP JSON + session cookie
+mw --> routes
+routes --> ctl
+ctl --> svc
+svc --> mdl
+mdl --> dbs
+dbs --> db : SQL
+svc --> tf : detect(photo)
+svc --> llm : chat completion\n(facts + question)
+mw ..> dist : serves the built website\n(paths without /api)
+ml ..> tf : exports model files\n(offline, once)
+@enduml

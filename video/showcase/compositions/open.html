@@ -1,0 +1,74 @@
+<template>
+  <style>
+    @font-face { font-family: "Bricolage"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "ManropeV"; src: url("assets/fonts/manrope.woff2") format("woff2"); font-weight: 200 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(ellipse 80% 70% at 50% 28%, #11573a 0%, #073523 52%, #031b11 100%); }
+    .stage, .cam, .mask { position: absolute; inset: 0; transform-origin: 50% 50%; }
+    .cam video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+    .card, .fill, .field, .fillin, .pop { position: absolute; inset: 0; }
+    .field { background: linear-gradient(135deg, #5ef08a 0%, #2fd8e6 100%); }
+    .line { position: absolute; left: 150px; right: 780px; top: 50%; transform: translateY(-50%); margin: 0; font-family: "Bricolage", sans-serif;
+      font-weight: 800; font-size: 132px; line-height: 1.04; letter-spacing: -0.035em; color: #062a1c; perspective: 1300px; }
+    .line .w { display: inline-block; text-shadow: 0 1px 0 #0d6b4d, 0 2px 0 #0d6b4d, 0 3px 0 #0d6b4d, 0 4px 0 #0d6b4d, 0 5px 0 #0d6b4d, 0 6px 0 #0d6b4d, 0 7px 0 #0d6b4d, 0 8px 0 #0d6b4d, 0 9px 0 #0d6b4d, 0 19px 26px rgba(2,20,12,0.35); }
+    .line .acc { color: #062a1c; background: #ffffff; padding: 0 0.1em; margin: 0 -0.02em; border-radius: 0.06em; text-shadow: none; box-shadow: 0 9px 0 #0d6b4d, 0 20px 26px rgba(2,20,12,0.3); }
+    .ico-wrap { position: absolute; right: 190px; top: 50%; margin-top: -235px; perspective: 1500px; }
+    .ico { position: absolute; inset: 0; transform-style: preserve-3d; }
+    .ico-l { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .pop { perspective: 1600px; }
+    .pc { position: absolute; padding: 34px 50px 38px; border-radius: 30px; background: #0b2a1d; border: 2px solid #5ef08a;
+      box-shadow: 0 36px 70px rgba(0,0,0,0.5), 0 10px 0 #06190f; transform-style: preserve-3d; white-space: nowrap; }
+    .pc-big { font-family: "Bricolage", sans-serif; font-weight: 800; font-size: 120px; line-height: 1; letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #5ef08a 0%, #2fd8e6 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .pc-big.code { font-size: 96px; letter-spacing: 0.02em; }
+    .pc-label { margin-top: 14px; font-family: "Bricolage", sans-serif; font-weight: 700; font-size: 44px; color: #eafff2; }
+    .pc-sub { margin-top: 8px; font-family: "ManropeV", sans-serif; font-weight: 500; font-size: 28px; color: #a7f3c8; }
+    #open-title { position: absolute; left: 0; right: 0; top: 50%; margin-top: -150px; text-align: center; font-family: "Bricolage", sans-serif;
+      font-weight: 800; font-size: 250px; line-height: 1; letter-spacing: -0.04em; color: #eafff2; perspective: 1400px; }
+    #open-title .ch { display: inline-block; text-shadow: 0 1px 0 #1d9c65, 0 2px 0 #1d9c65, 0 3px 0 #1d9c65, 0 4px 0 #1d9c65, 0 5px 0 #1d9c65, 0 6px 0 #1d9c65, 0 7px 0 #1d9c65, 0 8px 0 #1d9c65, 0 9px 0 #1d9c65, 0 10px 0 #1d9c65, 0 11px 0 #1d9c65, 0 12px 0 #1d9c65, 0 22px 26px rgba(0,0,0,0.45); }
+    #open-lapwrap { position: absolute; inset: 0; perspective: 2300px; }
+    #open-lap { position: absolute; left: 50%; top: 50%; width: 1168px; height: 678px; margin-left: -584px; margin-top: -339px; transform-style: preserve-3d; }
+    .lid { position: absolute; inset: 0; border-radius: 26px; background: #0c120f; border: 2px solid #26332d; transform-style: preserve-3d; }
+    .screen { position: absolute; left: 24px; top: 24px; width: 1120px; height: 630px; overflow: hidden; border-radius: 6px; background: #000; }
+    .screen video { position: absolute; left: 0; top: 0; width: 1120px; height: 630px; object-fit: cover; }
+    .deck { position: absolute; left: -46px; top: 676px; width: 1260px; height: 740px; border-radius: 0 0 34px 34px;
+      background: linear-gradient(180deg, #2a3530 0%, #151c19 60%, #0d1311 100%); transform-origin: 50% 0; transform: rotateX(84deg); }
+    .keys { position: absolute; left: 110px; right: 110px; top: 60px; height: 360px; border-radius: 14px; background: repeating-linear-gradient(90deg, #0b100e 0 64px, #1a2420 64px 70px); opacity: 0.8; }
+    .pad { position: absolute; left: 50%; width: 420px; margin-left: -210px; top: 470px; height: 220px; border-radius: 16px; background: #1e2924; }
+    #open-floor { position: absolute; left: 50%; top: 78%; width: 1500px; height: 160px; margin-left: -750px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,0.55), rgba(0,0,0,0)); }
+  </style>
+  <div id="root" data-composition-id="open" data-width="1920" data-height="1080">
+    <div id="open-floor"></div>
+    <div id="open-lapwrap" data-layout-allow-overflow><div id="open-lap">
+      <div class="deck"><div class="keys"></div><div class="pad"></div></div>
+      <div class="lid"><div class="screen"><video id="open-lapv" class="clip" data-start="0" data-duration="5" data-media-start="0.2" data-playback-rate="0.5" data-hf-media-start-basis="local" data-track-index="1" muted playsinline src="assets/walkthrough.mp4"></video></div></div>
+    </div></div>
+    <h1 id="open-title" data-layout-allow-overflow data-layout-allow-overlap><span class="ch" id="open-c0">W</span><span class="ch" id="open-c1">a</span><span class="ch" id="open-c2">s</span><span class="ch" id="open-c3">t</span><span class="ch" id="open-c4">e</span><span class="ch" id="open-c5">W</span><span class="ch" id="open-c6">i</span><span class="ch" id="open-c7">s</span><span class="ch" id="open-c8">e</span></h1>
+    <div id="open-stage" class="stage" style="z-index:5" data-layout-allow-overflow>
+      <div id="open-cam0" class="cam"><video id="open-v0" class="clip" data-start="4.8" data-duration="2.4" data-media-start="2.6" data-hf-media-start-basis="local" data-track-index="1" muted playsinline src="assets/walkthrough.mp4"></video></div>
+    </div>
+    <div id="open-fill" class="clip fill" data-start="6.8" data-duration="0.4" data-track-index="3" style="z-index:6"><div id="open-fillin" class="fillin" style="background:linear-gradient(135deg, #5ef08a 0%, #2fd8e6 100%)"></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#open-c0", { opacity: 0, rotationX: -100, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.2)" }, 0.12);
+    tl.fromTo("#open-c1", { opacity: 0, rotationX: -100, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.2)" }, 0.175);
+    tl.fromTo("#open-c2", { opacity: 0, rotationX: -100, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.2)" }, 0.23);
+    tl.fromTo("#open-c3", { opacity: 0, rotationX: -100, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.2)" }, 0.285);
+    tl.fromTo("#open-c4", { opacity: 0, rotationX: -100, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.2)" }, 0.34);
+    tl.fromTo("#open-c5", { opacity: 0, rotationX: -100, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.2)" }, 0.395);
+    tl.fromTo("#open-c6", { opacity: 0, rotationX: -100, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.2)" }, 0.45);
+    tl.fromTo("#open-c7", { opacity: 0, rotationX: -100, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.2)" }, 0.505);
+    tl.fromTo("#open-c8", { opacity: 0, rotationX: -100, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.2)" }, 0.56);
+    tl.to("#open-title", { opacity: 0, z: -900, rotationX: 38, transformPerspective: 1400, duration: 0.6, ease: "power3.in" }, 1.55);
+    tl.set("#open-lap", { y: 600, rotationY: -36, rotationX: 24, scale: 0.78 }, 0); // already on screen at frame 0 (the thumbnail), low under the title
+    tl.fromTo("#open-lap", { y: 600, rotationY: -36, rotationX: 24, scale: 0.78 }, { y: 30, rotationY: -14, rotationX: 11, scale: 0.92, duration: 1.4, ease: "power3.out", immediateRender: false }, 1.6);
+    tl.fromTo("#open-floor", { opacity: 0.4, scale: 0.7 }, { opacity: 1, scale: 1, duration: 1.2, ease: "power2.out" }, 1.8);
+    tl.to("#open-lap", { y: 0, rotationY: 0, rotationX: 0, scale: 1, duration: 1.05, ease: "power2.inOut" }, 3.1);
+    tl.to("#open-lap", { scale: 1.74, y: 0, duration: 0.55, ease: "power3.in" }, 4.25);
+    tl.to("#open-floor", { opacity: 0, duration: 0.3, ease: "power2.in" }, 4.25);
+    tl.set("#open-cam0", { scale: 1, x: 0, y: 0 }, 4.8);
+    tl.to("#open-cam0", { ...{"scale":1.25,"x":240,"y":-125}, duration: 1.2, ease: "power2.inOut" }, 5.15);
+    tl.fromTo("#open-fillin", { clipPath: "circle(0px at 180px 951px)" }, { clipPath: "circle(2300px at 180px 951px)", duration: 0.4, ease: "power3.in" }, 6.8);
+    window.__timelines["open"] = tl;
+  </script>
+</template>

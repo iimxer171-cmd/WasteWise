@@ -1,0 +1,20 @@
+@startuml
+!include _style.iuml
+hide footbox
+title SSD-1  Scan an item
+actor "Registered User" as U
+participant ":WasteWise System" as S
+
+U -> S : scan(photo)
+alt same photo scanned before
+  S --> U : already counted (0 points)
+else item recognised
+  S --> U : likely items (choices), guess, confidence
+  U -> S : confirm(scanId, itemKey)
+  S --> U : awarded(item, points, new balance)
+else not recognised
+  S --> U : full item list
+  U -> S : confirm(scanId, itemKey)
+  S --> U : awarded(item, points, new balance)
+end
+@enduml

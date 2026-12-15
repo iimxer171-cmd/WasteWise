@@ -1,0 +1,12 @@
+{
+  "classes": [
+    "glass-bottle",
+    "paper",
+    "not_recyclable"
+  ],
+  "imageSize": 224,
+  "input": "RGB pixels 0-255, resized to imageSize x imageSize (the model rescales them itself)",
+  "trainedAt": "2026-12-10T10:36:09",
+  "testAccuracy": 1.0,
+  "testTop3Accuracy": 1.0
+}

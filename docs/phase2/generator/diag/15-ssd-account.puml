@@ -1,0 +1,23 @@
+@startuml
+!include _style.iuml
+hide footbox
+title SSD-5  Sign up, sign in, sign out
+actor "Guest" as U
+participant ":WasteWise System" as S
+
+alt new visitor
+  U -> S : register(name, email, password)
+  S --> U : user + session cookie
+else returning user
+  U -> S : login(email, password)
+  alt correct
+    S --> U : user + session cookie
+  else wrong (10 times in 15 min)
+    S --> U : error, sign-in paused
+  end
+end
+U -> S : me()
+S --> U : user (name, role, points)
+U -> S : logout()
+S --> U : cookie cleared
+@enduml

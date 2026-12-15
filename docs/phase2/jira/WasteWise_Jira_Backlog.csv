@@ -1,0 +1,160 @@
+Issue Id,Parent Id,Issue Type,Summary,Description,Priority,Story Points,Sprint,Labels
+1,,Epic,M1 Accounts and sessions,"Sign up, sign in, sessions, roles (user / staff). Requirements: SRS section 4.1.",High,,,"module,acc"
+2,1,Story,"FR-ACC-1 · Let a guest create an account with a name (2–50 characters), a valid e-mail address not already used, a…","The system shall let a guest create an account with a name (2–50 characters), a valid e-mail address not already used, a password of 8–128 characters and a city (default ""Cairo, Egypt"").
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.1 (FR-ACC-1) and in the test cases.",High,3,WW Sprint 1,"requirement,acc"
+3,1,Story,FR-ACC-2 · Store passwords only as salted scrypt hashes.,"The system shall store passwords only as salted scrypt hashes.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.1 (FR-ACC-2) and in the test cases.",High,2,WW Sprint 1,"requirement,acc"
+4,1,Story,"FR-ACC-3 · Sign a user in with e-mail and password and keep them signed in for 7 days with a random session token,…","The system shall sign a user in with e-mail and password and keep them signed in for 7 days with a random session token, storing only the token's SHA-256 hash.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.1 (FR-ACC-3) and in the test cases.",High,3,WW Sprint 1,"requirement,acc"
+5,1,Story,FR-ACC-4 · Refuse sign-in for an e-mail address for 15 minutes after 10 wrong passwords within 15 minutes.,"The system shall refuse sign-in for an e-mail address for 15 minutes after 10 wrong passwords within 15 minutes.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.1 (FR-ACC-4) and in the test cases.",Medium,2,WW Sprint 1,"requirement,acc"
+6,1,Story,FR-ACC-5 · End the session when the user signs out.,"The system shall end the session when the user signs out.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.1 (FR-ACC-5) and in the test cases.",Medium,2,WW Sprint 1,"requirement,acc"
+7,1,Story,"FR-ACC-6 · Let guests view Home, About, Leaderboard, Rewards and the Help Center, ask the AI helper and send support…","The system shall let guests view Home, About, Leaderboard, Rewards and the Help Center, ask the AI helper and send support messages, and shall show a sign-in prompt on pages that need an account, returning to the page after sign-in.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.1 (FR-ACC-6) and in the test cases.",Medium,5,WW Sprint 1,"requirement,acc"
+8,1,Story,"FR-ACC-7 · Support two roles, user and staff; only staff shall open the Support inbox.","The system shall support two roles, user and staff; only staff shall open the Support inbox.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.1 (FR-ACC-7) and in the test cases.",Medium,2,WW Sprint 1,"requirement,acc"
+9,,Epic,M2 Scanning items,"Photo capture, trained scanner model, vision-AI second opinion, confirming the item, awarding points. Requirements: SRS section 4.2.",High,,,"module,scn"
+10,9,Story,"FR-SCN-1 · Accept a photo from the live camera (on the laptop or any secure address), from the phone's camera app…","The system shall accept a photo from the live camera (on the laptop or any secure address), from the phone's camera app (phones over Wi-Fi) or as an uploaded image file.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.2 (FR-SCN-1) and in the test cases.",High,3,WW Sprint 1,"requirement,scn"
+11,9,Story,"FR-SCN-2 · Reduce photos to at most 1,280 pixels on the long side before sending them.","The system shall reduce photos to at most 1,280 pixels on the long side before sending them.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.2 (FR-SCN-2) and in the test cases.",High,2,WW Sprint 1,"requirement,scn"
+12,9,Story,"FR-SCN-3 · Award points for a given photo only once per user, identified by the photo's SHA-256 hash; a repeated photo…","The system shall award points for a given photo only once per user, identified by the photo's SHA-256 hash; a repeated photo shall show the earlier result with 0 points.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.2 (FR-SCN-3) and in the test cases.",High,3,WW Sprint 1,"requirement,scn"
+13,9,Story,"FR-SCN-4 · Recognise the material (cardboard, glass, metal, paper, plastic, not recyclable) with the trained model,…","The system shall recognise the material (cardboard, glass, metal, paper, plastic, not recyclable) with the trained model, padding the photo to a square instead of stretching it, so the photo's size or shape doesn't decide the answer.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.2 (FR-SCN-4) and in the test cases.",Medium,5,WW Sprint 1,"requirement,scn"
+14,9,Story,"FR-SCN-5 · Not award points without the user's confirmation: it shall list the likely catalog items (most likely first,…","The system shall not award points without the user's confirmation: it shall list the likely catalog items (most likely first, including the look-alike material) and, when the photo is mostly ""not recyclable"", offer the full list of 12 items.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.2 (FR-SCN-5) and in the test cases.",Medium,5,WW Sprint 1,"requirement,scn"
+15,9,Story,"FR-SCN-6 · Accept a confirmation only for an item it offered, from the same user, within 10 minutes of the scan.","The system shall accept a confirmation only for an item it offered, from the same user, within 10 minutes of the scan.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.2 (FR-SCN-6) and in the test cases.",Medium,2,WW Sprint 1,"requirement,scn"
+16,9,Story,"FR-SCN-7 · Record the scan (item, points, confidence, method ai/confirmed/manual) and add the points in a single…","The system shall record the scan (item, points, confidence, method ai/confirmed/manual) and add the points in a single database transaction.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.2 (FR-SCN-7) and in the test cases.",Medium,3,WW Sprint 1,"requirement,scn"
+17,9,Story,"FR-SCN-8 · Show the item's typical length and volume from the catalog, labelled as typical values (not measured).","The system shall show the item's typical length and volume from the catalog, labelled as typical values (not measured).
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.2 (FR-SCN-8) and in the test cases.",Medium,2,WW Sprint 1,"requirement,scn"
+18,9,Story,"FR-SCN-9 · Save each confirmed photo, labelled with the item the user picked, as training data for the next version of…","The system shall save each confirmed photo, labelled with the item the user picked, as training data for the next version of the model.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.2 (FR-SCN-9) and in the test cases.",Medium,3,WW Sprint 1,"requirement,scn"
+19,9,Story,"FR-SCN-10 · When the trained model is less than 99% sure, the system shall ask the local vision-language model (Qwen3-VL…","When the trained model is less than 99% sure, the system shall ask the local vision-language model (Qwen3-VL 8B) for the material of the photo (shrunk to at most 512 px) and list that material's items first, keeping the trained model's likely materials and look-alikes as further choices; if the vision model is unavailable, fails or takes over 30 seconds, it shall use the trained model's answer alone.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.2 (FR-SCN-10) and in the test cases.",Medium,5,WW Sprint 1,"requirement,scn"
+20,,Epic,M3 Rewards and dashboard,"Rewards store, redeeming, My rewards codes, dashboard and environmental impact. Requirements: SRS section 4.3.",High,,,"module,rwd"
+21,20,Story,FR-RWD-1 · List the six rewards with partner and cost (50–250 points).,"The system shall list the six rewards with partner and cost (50–250 points).
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.3 (FR-RWD-1) and in the test cases.",High,2,WW Sprint 2,"requirement,rwd"
+22,20,Story,FR-RWD-2 · Let a signed-in user redeem a reward whenever they have enough points — including a reward they redeemed…,"The system shall let a signed-in user redeem a reward whenever they have enough points — including a reward they redeemed before — deducting the cost and recording the redemption in one transaction.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.3 (FR-RWD-2) and in the test cases.",High,3,WW Sprint 2,"requirement,rwd"
+23,20,Story,"FR-RWD-3 · Give each redemption a code of the form WW-XXXXXX and a ticket number, and show them on screen.","The system shall give each redemption a code of the form WW-XXXXXX and a ticket number, and show them on screen.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.3 (FR-RWD-3) and in the test cases.",High,2,WW Sprint 2,"requirement,rwd"
+24,20,Story,"FR-RWD-4 · The dashboard shall show the points balance, the number of items recycled, the estimated energy saved, the…","The dashboard shall show the points balance, the number of items recycled, the estimated energy saved, the user's rank, the scan history (item, size, confidence, date, points) and five achievements (First Snap, Eco Starter, Recycler, Eco Veteran, Planet Saver).
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.3 (FR-RWD-4) and in the test cases.",Medium,5,WW Sprint 2,"requirement,rwd"
+25,20,Story,FR-RWD-5 · The header shall show the signed-in user's points balance on every page and screen size.,"The header shall show the signed-in user's points balance on every page and screen size.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.3 (FR-RWD-5) and in the test cases.",Medium,2,WW Sprint 2,"requirement,rwd"
+26,20,Story,"FR-RWD-6 · Estimate the energy saved, the water saved (paper only) and the weight kept out of landfill as each item's…","The system shall estimate the energy saved, the water saved (paper only) and the weight kept out of landfill as each item's typical weight × published savings per kilogram of its material, show everyday comparisons (10 W LED hours, shower minutes, plastic bottles) and explain the method in a help article.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.3 (FR-RWD-6) and in the test cases.",Medium,5,WW Sprint 2,"requirement,rwd"
+27,20,Story,"FR-RWD-7 · Show a signed-in user a My rewards page listing every redemption, newest first, with the reward, partner,…","The system shall show a signed-in user a My rewards page listing every redemption, newest first, with the reward, partner, date, points spent, ticket number and code (copyable), and the totals redeemed and spent.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.3 (FR-RWD-7) and in the test cases.",Medium,3,WW Sprint 2,"requirement,rwd"
+28,,Epic,M4 Leaderboard,Ranking of recyclers with the top-3 podium. Requirements: SRS section 4.4.,High,,,"module,ldb"
+29,28,Story,"FR-LDB-1 · Rank all accounts with the role user by their current points balance, highest first, showing name, city and…","The system shall rank all accounts with the role user by their current points balance, highest first, showing name, city and points.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.4 (FR-LDB-1) and in the test cases.",High,3,WW Sprint 2,"requirement,ldb"
+30,28,Story,FR-LDB-2 · Show the top three on a podium and highlight the signed-in user's own row.,"The system shall show the top three on a podium and highlight the signed-in user's own row.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.4 (FR-LDB-2) and in the test cases.",High,2,WW Sprint 2,"requirement,ldb"
+31,28,Story,FR-LDB-3 · Not show support staff on the leaderboard.,"The system shall not show support staff on the leaderboard.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.4 (FR-LDB-3) and in the test cases.",High,2,WW Sprint 2,"requirement,ldb"
+32,,Epic,M5 Help Center and support tickets,"24 help articles, search, support tickets with instant answers and staff replies. Requirements: SRS section 4.5.",High,,,"module,hlp"
+33,32,Story,"FR-HLP-1 · Provide 24 help articles in 6 topics (Getting started, Scanning items, Points & rewards, Your account,…","The system shall provide 24 help articles in 6 topics (Getting started, Scanning items, Points & rewards, Your account, Recycling tips, Tickets & support), with topic tabs, top articles and an article page with related articles.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.5 (FR-HLP-1) and in the test cases.",High,5,WW Sprint 2,"requirement,hlp"
+34,32,Story,"FR-HLP-2 · Show matching articles while the user types a search, weighting title words most.","The system shall show matching articles while the user types a search, weighting title words most.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.5 (FR-HLP-2) and in the test cases.",High,2,WW Sprint 2,"requirement,hlp"
+35,32,Story,FR-HLP-3 · Let the user ask the AI helper from the search box and show the answer with a link to its source article.,"The system shall let the user ask the AI helper from the search box and show the answer with a link to its source article.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.5 (FR-HLP-3) and in the test cases.",High,3,WW Sprint 2,"requirement,hlp"
+36,32,Story,"FR-HLP-4 · Turn a message (name, valid e-mail, message of up to 2,000 characters, optional subject) from a guest or user…","The system shall turn a message (name, valid e-mail, message of up to 2,000 characters, optional subject) from a guest or user into a ticket numbered WW-TKT-nnnnnn with the status open.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.5 (FR-HLP-4) and in the test cases.",Medium,3,WW Sprint 2,"requirement,hlp"
+37,32,Story,"FR-HLP-5 · Reply to every new ticket instantly: with the summary of, and a link to, the help article that clearly…","The system shall reply to every new ticket instantly: with the summary of, and a link to, the help article that clearly matches, or else with an acknowledgement.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.5 (FR-HLP-5) and in the test cases.",Medium,3,WW Sprint 2,"requirement,hlp"
+38,32,Story,FR-HLP-6 · Suggest up to three articles while the user types the message.,"The system shall suggest up to three articles while the user types the message.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.5 (FR-HLP-6) and in the test cases.",Medium,2,WW Sprint 2,"requirement,hlp"
+39,32,Story,"FR-HLP-7 · Show a signed-in user their tickets (including tickets sent earlier as a guest with the same e-mail), the…","The system shall show a signed-in user their tickets (including tickets sent earlier as a guest with the same e-mail), the number of unread replies as a badge (checked every 60 seconds and on every page change), and let them reply or close a ticket.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.5 (FR-HLP-7) and in the test cases.",Medium,5,WW Sprint 2,"requirement,hlp"
+40,32,Story,FR-HLP-8 · Give staff a Support inbox listing all tickets with filters and counts by status; a staff reply shall set the…,"The system shall give staff a Support inbox listing all tickets with filters and counts by status; a staff reply shall set the status to answered and a sender reply to open.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.5 (FR-HLP-8) and in the test cases.",Medium,3,WW Sprint 2,"requirement,hlp"
+41,32,Story,FR-HLP-9 · Refuse replies to closed tickets and shall show a ticket only to its sender or to staff.,"The system shall refuse replies to closed tickets and shall show a ticket only to its sender or to staff.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.5 (FR-HLP-9) and in the test cases.",Medium,2,WW Sprint 2,"requirement,hlp"
+42,,Epic,M6 AI helper,"Offline language model (Qwen3-VL) answering from the database and help articles, with a rule-based fallback. Requirements: SRS section 4.6.",High,,,"module,ai"
+43,42,Story,"FR-AI-1 · Offer the AI helper on every page to guests and users, in English and Arabic.","The system shall offer the AI helper on every page to guests and users, in English and Arabic.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.6 (FR-AI-1) and in the test cases.",High,2,WW Sprint 3,"requirement,ai"
+44,42,Story,"FR-AI-2 · Answer with the local language model (Qwen3-VL 8B), giving it, for every question, the live facts from the…","The system shall answer with the local language model (Qwen3-VL 8B), giving it, for every question, the live facts from the database: the items and points, the rewards, the list of help articles, the full text of the three best-matching articles and — for a signed-in user — their points, items recycled and rank.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.6 (FR-AI-2) and in the test cases.",High,5,WW Sprint 3,"requirement,ai"
+45,42,Story,FR-AI-3 · Calculate the rewards the user can afford and the points still needed for the next reward.,"The back end, not the model, shall calculate the rewards the user can afford and the points still needed for the next reward.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.6 (FR-AI-3) and in the test cases.",High,3,WW Sprint 3,"requirement,ai"
+46,42,Story,"FR-AI-4 · Show the help article an answer came from as a link, keeping the model's citation only if the article search…","The system shall show the help article an answer came from as a link, keeping the model's citation only if the article search also found it or its title fits the question.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.6 (FR-AI-4) and in the test cases.",Medium,3,WW Sprint 3,"requirement,ai"
+47,42,Story,"FR-AI-5 · Not be able to change any data, and shall decline requests to change points and questions unrelated to…","The AI helper shall not be able to change any data, and shall decline requests to change points and questions unrelated to WasteWise or recycling.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.6 (FR-AI-5) and in the test cases.",Medium,3,WW Sprint 3,"requirement,ai"
+48,42,Story,FR-AI-6 · Answer with the rule-based helper and not wait on the model again for 30 seconds.,"If the language model is not running or fails, the system shall answer with the rule-based helper and not wait on the model again for 30 seconds.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.6 (FR-AI-6) and in the test cases.",Medium,3,WW Sprint 3,"requirement,ai"
+49,42,Story,"FR-AI-7 · Start the language model with the website, warm it up so the first answer is fast, and stop it when the…","The system shall start the language model with the website, warm it up so the first answer is fast, and stop it when the website stops.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.6 (FR-AI-7) and in the test cases.",Medium,3,WW Sprint 3,"requirement,ai"
+50,,Epic,M7 Phone access,"Phones on the same Wi-Fi, QR page, responsive layout. Requirements: SRS section 4.7.",High,,,"module,mob"
+51,50,Story,"FR-MOB-1 · Provide a phone layout (under 768 px) with a bottom tab bar (Home, Rewards, Scan, Dashboard, More) and no…","The system shall provide a phone layout (under 768 px) with a bottom tab bar (Home, Rewards, Scan, Dashboard, More) and no horizontal scrolling.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.7 (FR-MOB-1) and in the test cases.",High,3,WW Sprint 3,"requirement,mob"
+52,50,Story,"FR-MOB-2 · Show, on the ""Open on a phone"" page, a QR code and the address of the laptop on the local network when phone…","The system shall show, on the ""Open on a phone"" page, a QR code and the address of the laptop on the local network when phone access is on, and instructions to turn it on when it is off.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.7 (FR-MOB-2) and in the test cases.",High,3,WW Sprint 3,"requirement,mob"
+53,50,Story,FR-MOB-3 · Phone access shall be off by default (server reachable only from the laptop) and turned on only by…,"Phone access shall be off by default (server reachable only from the laptop) and turned on only by `start-for-phones.bat`.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.7 (FR-MOB-3) and in the test cases.",High,3,WW Sprint 3,"requirement,mob"
+54,50,Story,FR-MOB-4 · Provide a web-app manifest and icons so a phone can add WasteWise to its home screen.,"The system shall provide a web-app manifest and icons so a phone can add WasteWise to its home screen.
+
+Acceptance criteria: the behaviour above works on the final system; traced in SRS 4.7 (FR-MOB-4) and in the test cases.",Medium,2,WW Sprint 3,"requirement,mob"
+55,,Epic,"Documentation, model and quality","SRS, UML, tests, poster, video, the scanner model and the offline AI runtime.",High,,,docs
+56,55,Task,"Set up the project: React front end, Express back end, SQLite, MVC folders",Bring the Phase 1 prototype into a local project with an MVC back end and a service layer.,Medium,5,WW Sprint 1,docs
+57,55,Task,Design the database schema and ERD (9 tables),"Tables, keys, constraints and migrations; ERD in the SRS section 6.1.",Medium,3,WW Sprint 1,docs
+58,55,Task,Train the scanner model (MobileNetV2 transfer learning),TrashNet plus reviewed brand photos; evaluate on held-out photos; export for the website.,Medium,8,WW Sprint 1,docs
+59,55,Task,Set up the offline AI runtime (llama.cpp + model files),Model starts with the website and stops with it; works without internet.,Medium,3,WW Sprint 3,docs
+60,55,Task,Write the automated test suite,"Node test runner, throwaway database, all modules covered.",Medium,5,WW Sprint 3,docs
+61,55,Task,Write the manual test cases (test-case template),Manual black-box cases traced to the requirements.,Medium,3,WW Sprint 3,docs
+62,55,Task,Write the SRS (IEEE template),"Functional and non-functional requirements, use-case descriptions, database specification, analysis models.",Medium,8,WW Sprint 3,docs
+63,55,Task,Draw the UML diagrams,"Use-case, class (domain and MVC implementation), activity, SSDs, sequence, state, object, communication, architecture, deployment, ERD.",Medium,5,WW Sprint 3,docs
+64,55,Task,Design the A1 project poster,"Overview, problem statement, architecture, technology stack, key features, screenshots.",Medium,3,WW Sprint 3,docs
+65,55,Task,Record the showcase video,Feature tour of the real website for the discussion.,Medium,2,WW Sprint 3,docs

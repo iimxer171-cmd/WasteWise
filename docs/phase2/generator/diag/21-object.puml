@@ -1,0 +1,64 @@
+@startuml
+!include _style.iuml
+!pragma layout smetana
+title Object diagram — the demo account after a scan, a redemption and a ticket
+
+object "demo : User" as demo {
+  id = 1
+  name = "Demo Student"
+  email = "demo@wastewise.local"
+  points = 107
+  role = USER
+}
+object "s1 : Session" as sess {
+  tokenHash = "9f2c…"
+  expiresAt = +7 days
+}
+object "scan20 : Scan" as scan {
+  itemName = "Glass Bottle"
+  points = 9
+  confidence = 0.88
+  method = CONFIRMED
+}
+object "glass-bottle : CatalogItem" as item {
+  label = "Glass Bottle"
+  material = GLASS
+  points = 9
+}
+object "r1 : Redemption" as red {
+  code = "WW-D820BE"
+  cost = 50
+}
+object "coffee : Reward" as coffee {
+  name = "Free Coffee"
+  partner = "GreenBean Café"
+  cost = 50
+}
+object "t1 : SupportTicket" as ticket {
+  ticketId = "WW-TKT-812715"
+  subject = "Scanning twice"
+  status = ANSWERED
+}
+object "rp1 : TicketReply" as rp1 {
+  authorType = BOT
+  authorName = "WasteWise Helper"
+}
+object "rp2 : TicketReply" as rp2 {
+  authorType = STAFF
+  authorName = "WasteWise Support"
+}
+object "same-photo-twice : HelpArticle" as art {
+  category = "scanning"
+  title = "Can I scan the same photo twice?"
+}
+
+demo -- sess
+demo -- scan
+scan -- item
+demo -- red
+red -- coffee
+demo -- ticket
+ticket *-- rp1
+ticket *-- rp2
+rp1 ..> art : links to
+@enduml

@@ -1,0 +1,37 @@
+<template>
+  <style>
+    @font-face { font-family: "Bricolage"; src: url("assets/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "ManropeV"; src: url("assets/fonts/manrope.woff2") format("woff2"); font-weight: 200 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(ellipse 80% 70% at 50% 28%, #11573a 0%, #073523 52%, #031b11 100%); }
+    #ring-view { position: absolute; inset: 0; perspective: 2400px; perspective-origin: 50% 38%; }
+    #ring-wheel { position: absolute; left: 50%; top: 56%; width: 900px; height: 506px; margin-left: -450px; margin-top: -253px; transform-style: preserve-3d; }
+    .rc { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; border: 3px solid #5ef08a; background: #04140c; backface-visibility: hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.45); }
+    .rc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #ring-line { position: absolute; left: 0; right: 0; top: 70px; text-align: center; font-family: "Bricolage", sans-serif; font-weight: 800; font-size: 92px;
+      letter-spacing: -0.035em; color: #eafff2; perspective: 1200px; }
+    #ring-line span { display: inline-block; text-shadow: 0 1px 0 #1d9c65, 0 2px 0 #1d9c65, 0 3px 0 #1d9c65, 0 4px 0 #1d9c65, 0 5px 0 #1d9c65, 0 6px 0 #1d9c65, 0 7px 0 #1d9c65, 0 8px 0 #1d9c65, 0 18px 26px rgba(0,0,0,0.45); }
+    #ring-line .acc { color: #5ef08a; }
+  </style>
+  <div id="root" data-composition-id="ring" data-width="1920" data-height="1080">
+    <div id="ring-view" data-layout-allow-overflow><div id="ring-wheel"><div class="rc" style="transform: rotateY(0deg) translateZ(1250px)"><img src="assets/stills/page-01.jpg" alt=""></div><div class="rc" style="transform: rotateY(45deg) translateZ(1250px)"><img src="assets/stills/page-04.jpg" alt=""></div><div class="rc" style="transform: rotateY(90deg) translateZ(1250px)"><img src="assets/stills/page-06.jpg" alt=""></div><div class="rc" style="transform: rotateY(135deg) translateZ(1250px)"><img src="assets/stills/page-08.jpg" alt=""></div><div class="rc" style="transform: rotateY(180deg) translateZ(1250px)"><img src="assets/stills/page-09.jpg" alt=""></div><div class="rc" style="transform: rotateY(225deg) translateZ(1250px)"><img src="assets/stills/page-10.jpg" alt=""></div><div class="rc" style="transform: rotateY(270deg) translateZ(1250px)"><img src="assets/stills/page-11.jpg" alt=""></div><div class="rc" style="transform: rotateY(315deg) translateZ(1250px)"><img src="assets/stills/page-12.jpg" alt=""></div></div></div>
+    <h2 id="ring-line" data-layout-allow-occlusion><span id="ring-w0" data-layout-allow-occlusion>All</span> <span id="ring-w1" data-layout-allow-occlusion>of</span> <span id="ring-w2" class="acc" data-layout-allow-occlusion>WasteWise,</span> <span id="ring-w3" data-layout-allow-occlusion>on</span> <span id="ring-w4" data-layout-allow-occlusion>one</span> <span id="ring-w5" data-layout-allow-occlusion>laptop</span></h2>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#ring-wheel", { z: -2600, rotationX: -10, rotationY: 40 }, { z: -1250, rotationX: -6, rotationY: -20, duration: 1.6, ease: "power3.out" }, 0);
+    tl.to("#ring-wheel", { rotationY: -150, duration: 4.4, ease: "power1.inOut" }, 1.6);
+    tl.fromTo("#ring-w0", { opacity: 0, rotationX: -96, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.15)" }, 0.6);
+    tl.fromTo("#ring-w1", { opacity: 0, rotationX: -96, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.15)" }, 0.685);
+    tl.fromTo("#ring-w2", { opacity: 0, rotationX: -96, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.15)" }, 0.77);
+    tl.fromTo("#ring-w3", { opacity: 0, rotationX: -96, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.15)" }, 0.855);
+    tl.fromTo("#ring-w4", { opacity: 0, rotationX: -96, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.15)" }, 0.94);
+    tl.fromTo("#ring-w5", { opacity: 0, rotationX: -96, transformOrigin: "50% 100%" }, { opacity: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.15)" }, 1.025);
+    tl.to("#ring-w0", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 5.5);
+    tl.to("#ring-w1", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 5.53);
+    tl.to("#ring-w2", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 5.56);
+    tl.to("#ring-w3", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 5.59);
+    tl.to("#ring-w4", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 5.62);
+    tl.to("#ring-w5", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 5.65);
+    window.__timelines["ring"] = tl;
+  </script>
+</template>

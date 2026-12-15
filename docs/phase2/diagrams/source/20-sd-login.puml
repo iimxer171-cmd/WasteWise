@@ -1,0 +1,30 @@
+@startuml
+!include _style.iuml
+hide footbox
+title SD-5  Sign in (design level)
+actor User
+participant "Sign-in page" as UI
+participant ":AuthController" as C
+participant ":AuthService" as S
+participant ":UserModel" as UM
+participant ":SessionModel" as SM
+
+User -> UI : email + password
+UI -> C : POST /api/auth/login
+C -> S : login(email, password)
+S -> S : check failed attempts\n(max 10 per 15 min)
+S -> UM : findByEmailWithPassword(email)
+UM --> S : row (scrypt hash)
+S -> S : verifyPassword (scrypt, timing-safe)
+alt correct
+  S -> SM : deleteExpired()
+  S -> S : token = 32 random bytes
+  S -> SM : create(sha256(token), userId, +7 days)
+  S --> C : {user, token}
+  C --> UI : 200 + Set-Cookie ww_session (HttpOnly)
+  UI --> User : signed in, header shows points
+else wrong
+  S --> C : AppError 401
+  C --> UI : "Wrong email or password"
+end
+@enduml

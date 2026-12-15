@@ -1,0 +1,133 @@
+@startuml
+!include _style.iuml
+!pragma layout smetana
+hide circle
+
+class User {
+  - id : int
+  - name : string
+  - email : string
+  - passwordHash : string
+  - city : string
+  - points : int
+  - role : Role
+  + register(name, email, password)
+  + signIn(email, password) : Session
+  + addPoints(n : int)
+  + deductPoints(n : int)
+}
+
+enum Role {
+  USER
+  STAFF
+}
+
+class Session {
+  - tokenHash : string
+  - expiresAt : datetime
+  + isValid() : boolean
+}
+
+class CatalogItem {
+  - itemKey : string
+  - label : string
+  - material : Material
+  - size : Size
+  - typicalLengthCm : float
+  - typicalVolumeMl : float
+  - points : int
+}
+
+enum Material {
+  PLASTIC
+  METAL
+  PAPER
+  GLASS
+}
+
+class Scan {
+  - id : string
+  - points : int
+  - confidence : float
+  - method : ScanMethod
+  - imageHash : string
+  - createdAt : datetime
+}
+
+enum ScanMethod {
+  AI
+  CONFIRMED
+  MANUAL
+}
+
+class Reward {
+  - id : string
+  - name : string
+  - partner : string
+  - cost : int
+}
+
+class Redemption {
+  - code : string
+  - ticketId : string
+  - cost : int
+  - createdAt : datetime
+}
+
+class SupportTicket {
+  - ticketId : string
+  - name : string
+  - email : string
+  - subject : string
+  - message : string
+  - status : TicketStatus
+  + reply(author, body)
+  + close()
+}
+
+enum TicketStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+class TicketReply {
+  - authorType : AuthorType
+  - authorName : string
+  - body : string
+  - seenByUser : boolean
+  - createdAt : datetime
+}
+
+enum AuthorType {
+  STAFF
+  USER
+  BOT
+}
+
+class HelpArticle {
+  - slug : string
+  - category : string
+  - title : string
+  - summary : string
+  - body : string
+}
+
+User "1" -- "0..*" Session : signs in with >
+User "1" -- "0..*" Scan : makes >
+Scan "0..*" -- "1" CatalogItem : is a >
+User "1" -- "0..*" Redemption : makes >
+Redemption "0..*" -- "1" Reward : of >
+User "0..1" -- "0..*" SupportTicket : sends >
+SupportTicket "1" *-- "1..*" TicketReply : conversation
+User -- Role
+CatalogItem -- Material
+Scan -- ScanMethod
+SupportTicket -- TicketStatus
+TicketReply -- AuthorType
+
+note bottom of HelpArticle
+  24 articles in 6 topics.
+  The AI helper answers from them.
+end note
+@enduml

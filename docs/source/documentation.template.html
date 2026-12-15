@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WasteWise — Project Documentation</title>
+<style>
+/* VOICE: a clear engineering handbook for a student team and its assessors.
+   IDEA: the project's own build log, bound as a report: what was built, why, and how to rebuild it.
+   PICTURE: drawn diagrams of the system (architecture, ERD, flows) and real screenshots and charts.
+   COLOUR and TYPE: WasteWise night green with mint accent, used sparingly on white paper; Segoe UI + Cascadia/Consolas.
+   LAYOUT: A4 pages, numbered chapters, tables for specs, figures with captions. */
+@page { size: A4; margin: 18mm 16mm 20mm 16mm;
+  @bottom-left { content: "WasteWise — Project Documentation"; font: 8pt "Segoe UI", sans-serif; color: #6b7d73; }
+  @bottom-right { content: counter(page); font: 8pt "Segoe UI", sans-serif; color: #6b7d73; } }
+@page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+:root { --ink:#13231b; --muted:#56695f; --line:#d5e2da; --green:#0f5132; --mint:#1fa463; --tint:#eef6f1; --code:#0d1f16; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; color: var(--ink); font: 10pt/1.55 "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+h1, h2, h3, h4 { color: var(--green); line-height: 1.2; margin: 0; break-after: avoid; }
+h1 { font-size: 22pt; margin: 0 0 10pt; padding-top: 2pt; }
+h1 .n { color: var(--mint); margin-right: 8pt; }
+h2 { font-size: 13.5pt; margin: 16pt 0 6pt; }
+h3 { font-size: 11pt; margin: 12pt 0 4pt; color: var(--ink); }
+p { margin: 0 0 7pt; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 8pt; padding-left: 16pt; } li { margin: 2pt 0; }
+a { color: var(--green); text-decoration: none; }
+code { font: 8.6pt "Cascadia Mono", Consolas, monospace; background: var(--tint); padding: 0.5pt 3pt; border-radius: 3pt; }
+pre { font: 8.2pt/1.45 "Cascadia Mono", Consolas, monospace; background: var(--code); color: #d8f5e3; padding: 8pt 10pt; border-radius: 6pt; margin: 4pt 0 10pt; white-space: pre-wrap; break-inside: avoid; }
+pre code { background: none; padding: 0; color: inherit; font: inherit; }
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 10pt; font-size: 8.8pt; break-inside: auto; }
+th { text-align: left; background: var(--green); color: #fff; font-weight: 600; padding: 4pt 6pt; }
+td { padding: 3.5pt 6pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr { break-inside: avoid; }
+tbody tr:nth-child(even) td { background: #f7fbf9; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+.chapter { break-before: page; }
+.figure { margin: 8pt 0 12pt; text-align: center; break-inside: avoid; }
+.figure svg, .figure img { max-width: 100%; height: auto; }
+.figure img.shot { border: 1px solid var(--line); border-radius: 6pt; }
+.caption { font-size: 8.5pt; color: var(--muted); margin-top: 4pt; }
+.note { border-left: 3pt solid var(--mint); background: var(--tint); padding: 6pt 10pt; margin: 6pt 0 10pt; break-inside: avoid; }
+.warn { border-left-color: #c8771e; background: #fbf3e8; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 8pt 0 12pt; }
+.kpi { border: 1px solid var(--line); border-radius: 6pt; padding: 8pt; }
+.kpi b { display: block; font-size: 17pt; color: var(--green); line-height: 1.1; }
+.kpi span { font-size: 8pt; color: var(--muted); }
+.two-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+.stages h3 { margin: 6pt 0 2pt; } .stages p { margin-bottom: 4pt; font-size: 9.6pt; line-height: 1.48; }
+.toc ol { list-style: none; padding: 0; columns: 1; }
+.toc li { display: flex; gap: 8pt; padding: 3pt 0; border-bottom: 1px dotted var(--line); font-size: 10.5pt; }
+.toc li b { color: var(--mint); width: 22pt; }
+.toc li span { color: var(--muted); margin-left: auto; font-size: 9pt; }
+/* cover */
+.cover { page: cover; height: 297mm; background: #0b1f16; color: #e9f5ee; padding: 30mm 22mm; position: relative; overflow: hidden; }
+.cover .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(94,240,138,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(94,240,138,.07) 1px, transparent 1px); background-size: 12mm 12mm; }
+.cover .brand { position: relative; display: flex; align-items: center; gap: 10pt; font-size: 15pt; font-weight: 700; color: #5ef08a; }
+.cover h1 { position: relative; color: #fff; font-size: 40pt; line-height: 1.02; margin: 46mm 0 8mm; }
+.cover h1 em { font-style: normal; color: #5ef08a; }
+.cover p { position: relative; font-size: 12pt; color: #b5cfc1; max-width: 112mm; }
+.cover .meta { position: absolute; left: 22mm; right: 22mm; bottom: 26mm; display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; font-size: 9pt; color: #9db8aa; }
+.cover .meta b { display: block; color: #e9f5ee; font-size: 10pt; margin-bottom: 2pt; }
+.cover svg.mark { position: absolute; right: -28mm; top: 112mm; width: 112mm; opacity: .9; }
+</style>
+</head>
+<body>
+
+<!-- ───────────── COVER ───────────── -->
+<section class="cover">
+  <div class="grid"></div>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 32 32"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef08a"/><stop offset="1" stop-color="#2fd8e6"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#cg)"/><path d="M9 22c0-8 6-13 14-13-1 8-5 13-13 13m0 0 7-7" fill="none" stroke="#062a1c" stroke-width="2.4" stroke-linecap="round"/></svg>
+    WasteWise
+  </div>
+  <svg class="mark" viewBox="0 0 400 400" aria-hidden="true">
+    <circle cx="200" cy="200" r="190" fill="none" stroke="#5ef08a" stroke-opacity=".18" stroke-width="2"/>
+    <circle cx="200" cy="200" r="140" fill="none" stroke="#2fd8e6" stroke-opacity=".18" stroke-width="2"/>
+    <g fill="#5ef08a" fill-opacity=".85"><rect x="182" y="92" width="36" height="22" rx="5"/><path d="M186 114h28v18c0 8 26 24 26 58v128c0 11-8 19-19 19h-42c-11 0-19-8-19-19V190c0-34 26-50 26-58z" fill-opacity=".55"/></g>
+    <path d="M120 300 280 300" stroke="#5ef08a" stroke-width="3" stroke-opacity=".6"/>
+  </svg>
+  <h1>Snap. Recycle. <em>Earn.</em><br><span style="font-size:22pt;color:#b5cfc1;font-weight:600">Project documentation</span></h1>
+  <p>How the WasteWise website was built: its database, back end, front end, AI helper and the image-recognition model trained to scan recyclable waste — and how to run, test and rebuild every part of it, fully offline.</p>
+  <div class="meta">
+    <div><b>Project</b>WasteWise — AI recycling rewards platform<br>Software engineering &amp; machine learning project</div>
+    <div><b>Date</b>{{DATE}}<br>Cairo, Egypt</div>
+    <div><b>Team</b>The WasteWise team: project management, UI/UX, front-end, back-end, testing / QA</div>
+  </div>
+</section>
+
+<!-- ───────────── CONTENTS ───────────── -->
+<section class="chapter toc">
+  <h1>Contents</h1>
+  <ol>
+    <li><b>1</b>Overview<span>what WasteWise is, features, technology, key numbers</span></li>
+    <li><b>2</b>How the project was built<span>from prototype to finished system, step by step</span></li>
+    <li><b>3</b>System architecture<span>layers, MVC, design patterns</span></li>
+    <li><b>4</b>Database<span>ERD, table specifications, seed data, security</span></li>
+    <li><b>5</b>Back end<span>structure, accounts, scanning, rewards, API</span></li>
+    <li><b>6</b>Front end<span>pages, state, sign-in, scanner screen, responsive design</span></li>
+    <li><b>7</b>The AI helper<span>Frappe Flow and SQL Server patterns, offline design</span></li>
+    <li><b>8</b>Machine learning: training the scanner<span>dataset, model, training, results, integration</span></li>
+    <li><b>9</b>Running fully offline<span>what runs locally, moving to another computer</span></li>
+    <li><b>10</b>Testing<span>{{TEST_COUNT}} automated tests and manual checks</span></li>
+    <li><b>11</b>Bugs found and fixed<span>from the prototype and during development</span></li>
+    <li><b>12</b>Limitations and future work</li>
+    <li><b>A</b>Setup and commands<span>install, run, test, train</span></li>
+    <li><b>B</b>References</li>
+  </ol>
+</section>
+
+<!-- ───────────── 1 OVERVIEW ───────────── -->
+<section class="chapter">
+  <h1><span class="n">1</span>Overview</h1>
+  <p><b>WasteWise</b> is a web platform that rewards people for recycling. A user photographs a bottle, can, bag, piece of paper or glass bottle; an image-recognition model identifies it; the user earns points; and the points are spent on rewards from partner businesses such as a free coffee or a bike-rental day. A leaderboard, achievements and an environmental-impact dashboard turn recycling into a game. It is aimed at students and city residents in Cairo.</p>
+
+  <div class="kpis">
+    <div class="kpi"><b>15</b><span>website pages</span></div>
+    <div class="kpi"><b>24</b><span>API endpoints</span></div>
+    <div class="kpi"><b>9</b><span>database tables</span></div>
+    <div class="kpi"><b>{{TEST_COUNT}}</b><span>automated tests, all passing</span></div>
+    <div class="kpi"><b>~5,400</b><span>lines of code in 76 files</span></div>
+    <div class="kpi"><b>{{TRAIN_IMAGES}}</b><span>photos used to train and test the scanner</span></div>
+    <div class="kpi"><b>{{ACC}}</b><span>scanner test accuracy</span></div>
+    <div class="kpi"><b>0</b><span>internet connections needed to run</span></div>
+  </div>
+
+  <h2>Features</h2>
+  <table>
+    <tr><th style="width:24%">Module</th><th>What it does</th></tr>
+    <tr><td><b>Accounts</b></td><td>Sign up, sign in, sign out. Passwords stored as scrypt hashes; sessions in an HttpOnly cookie; accounts locked for 15 minutes after 10 wrong passwords.</td></tr>
+    <tr><td><b>Scanner</b></td><td>Live camera or photo upload. An offline image model identifies the item. The model suggests its best guesses (and the look-alike material) and the user taps the exact item; unknown → the user may pick from the full list. Every confirmation becomes a labelled training photo. The same photo can never earn twice.</td></tr>
+    <tr><td><b>Dashboard</b></td><td>Points, items recycled, rank, recycling history, 8 achievements, items by type, and estimated energy, water and landfill savings.</td></tr>
+    <tr><td><b>Rewards</b></td><td>Six partner rewards (50–250 points). The server checks the balance and deducts points in one transaction and returns a redeem code. A reward can be redeemed again whenever there are enough points; the card counts the redemptions.</td></tr>
+    <tr><td><b>Leaderboard</b></td><td>Everyone ranked by points, with a podium; the signed-in user is highlighted.</td></tr>
+    <tr><td><b>AI helper</b></td><td>A chat window on every page that answers questions about items, points, rewards and rules, from the database, with no internet.</td></tr>
+    <tr><td><b>Help Center</b></td><td>24 articles in 6 topics on the Contact page, with instant search, an AI answer drawn from the articles (with a link to the article it used), article pages with related articles, and the message form underneath.</td></tr>
+    <tr><td><b>Support tickets</b></td><td>Contact form creates a ticket and gets an instant answer from the helper. Support staff reply in a Support inbox; the sender sees replies under My tickets with an unread badge, can reply back, and can close the ticket. Works offline: no email needed.</td></tr>
+    <tr><td><b>Machine learning</b></td><td>A Python pipeline (notebook and script) that trains the scanner model on photos, evaluates it and exports it to the website. The website saves every awarded scan's photo as new training data.</td></tr>
+  </table>
+
+  <h2>Technology</h2>
+  <table>
+    <tr><th style="width:18%">Part</th><th style="width:38%">Technology</th><th>Why</th></tr>
+    <tr><td>Front end</td><td>React 19, TypeScript, TanStack Router, Tailwind CSS 4, Vite</td><td>Component-based UI, file-based routing, type safety; Vite builds it into small static files that the back end serves.</td></tr>
+    <tr><td>Back end</td><td>Node.js 26, Express 5</td><td>One language with the front end; small, well-known web framework.</td></tr>
+    <tr><td>Database</td><td>SQLite (Node's built-in <code>node:sqlite</code>)</td><td>A single file, no server to install, works offline, real SQL with transactions and constraints.</td></tr>
+    <tr><td>Scanner (runtime)</td><td>TensorFlow.js with the WebAssembly backend</td><td>Runs the image model inside the back end in about 0.2 s per photo, offline.</td></tr>
+    <tr><td>Scanner (training)</td><td>Python 3.12, TensorFlow 2.19 / Keras, scikit-learn, Jupyter</td><td>The standard machine-learning stack; exports to TensorFlow.js.</td></tr>
+    <tr><td>Optional online AI</td><td>Google Gemini (<code>AI_MODE=gemini</code>)</td><td>Better recognition and free-form answers when internet is available.</td></tr>
+  </table>
+</section>
+
+<!-- ───────────── 2 HOW IT WAS BUILT ───────────── -->
+<section class="chapter stages">
+  <h1><span class="n">2</span>How the project was built</h1>
+  <p>WasteWise started as a visual prototype and was turned, in stages, into a complete system with its own database, back end, accounts, offline AI and a trained model. Each stage below says what was done and why.</p>
+
+  <h3>Stage 1 — Prototype in Lovable</h3>
+  <p>The first version was generated with <b>Lovable</b>, an AI website builder. It had the full look and all pages (home, scan, dashboard, leaderboard, rewards, about, contact) but no real back end: points, history and rewards lived in the browser's <code>localStorage</code>, and scanning called a hosted AI service.</p>
+
+  <h3>Stage 2 — Code review and bug fixing</h3>
+  <p>The prototype's code was read file by file. Sixteen bugs were found, including a <i>Re-scan</i> button that could never work, points that could be farmed by re-scanning the same photo, and points that anyone could edit in the browser. They are listed in chapter 11.</p>
+
+  <h3>Stage 3 — Local project: database, back end, front end</h3>
+  <p>The site was rebuilt as a project that runs on one computer, in three parts: a <b>SQLite database</b> (<code>database/</code>), an <b>Express back end</b> (<code>backend/</code>) that owns all the rules and data, and the <b>React front end</b> (<code>frontend/</code>) converted from Lovable's hosted framework into a standard Vite single-page app that talks to the back end through <code>/api</code>. Points became server-side, so the browser can no longer change them.</p>
+
+  <h3>Stage 4 — AI helper</h3>
+  <p>Two real-world designs for database-backed AI agents were studied: <b>Frappe Flow</b> (agents made of a model, instructions, tools and knowledge bases) and <b>SQL Server 2025</b> (retrieval inside the database with vectors, then a grounded prompt). The WasteWise helper combines both ideas: read-only tools over the database, and answers only from what the tools found (chapter 7).</p>
+
+  <h3>Stage 5 — MVC structure and automated tests</h3>
+  <p>The back end was reorganised into Model–View–Controller layers with a service layer, dependency injection and a central error handler, and an automated test suite was written for every module.</p>
+
+  <h3>Stage 6 — Accounts</h3>
+  <p>Sign-up, sign-in and sessions were added so every person has their own points, history and rewards, and pages that need an account show a sign-in prompt.</p>
+
+  <h3>Stage 7 — Fully offline</h3>
+  <p>The project must run where there is no internet. Fonts were bundled; the online AI was replaced by an image model running inside the back end (MobileNetV2 via TensorFlow.js) and a built-in helper; the result was verified by running the back end with all outside network access blocked.</p>
+
+  <h3>Stage 8 — Machine learning</h3>
+  <p>A Python training pipeline was built (chapter 8). The scanner model was trained by transfer learning on the public TrashNet dataset plus 308 reviewed real-world drink-brand photos ({{TRAIN_IMAGES}} photos; 70% to learn from), evaluated on photos it never saw ({{ACC}} accuracy), exported to TensorFlow.js and plugged into the website, which now also collects new labelled photos from every scan.</p>
+
+  <h3>Stage 9 — One folder, one double-click</h3>
+  <p>For the move to the presentation laptop, everything was combined: the back end serves the built website and the API on one address, Node.js itself is included in the folder (<code>runtime/node</code>), and <code>start.bat</code> starts it and opens the browser. Nothing needs installing.</p>
+
+  <h3>Stage 10 — Replies to tickets, brand photos</h3>
+  <p>Support tickets became conversations answered inside the site (no email offline). The scanner was retrained with reviewed real-world photos of drink brands sold in Egypt, and photos now keep their shape (padded, not squashed) so the model judges objects, not photo proportions.</p>
+
+  <h3>Stage 11 — An AI language model, offline</h3>
+  <p>The rule-based helper only understood common question patterns. A real language model, <b>Qwen3-VL 8B</b> (a vision-language model that also gives the scanner a second opinion, chapter 8.6c), now runs on the laptop itself through llama.cpp, started and stopped by the website. The database still supplies every fact, so the model can phrase answers freely, in English or Arabic, but cannot invent points (chapter 7).</p>
+
+  <h3>Stage 12 — Help Center</h3>
+  <p>The six short FAQ answers became a Help Center of 24 full articles in six topics, laid out like the help centres of large websites: one big search box, topics, top articles, article pages, and "Still need help?" with the message form at the bottom. The AI helper now looks up the articles that match each question, answers from their full text, and links the article it used.</p>
+
+  <h3>Stage 13 — Phones</h3>
+  <p>The site was made to work on phones: an app-style bottom tab bar, layouts checked at phone width, a home-screen icon, and a way for phones to open the site running on the laptop over Wi-Fi without internet (chapters 6 and 9).</p>
+</section>
+
+<!-- ───────────── 3 ARCHITECTURE ───────────── -->
+<section class="chapter">
+  <h1><span class="n">3</span>System architecture</h1>
+  <p>WasteWise is a <b>client–server</b> web application in three tiers — presentation (browser), application (Node.js API) and data (SQLite) — plus an offline training tool. The back end follows <b>Model–View–Controller</b> with an added service layer for business rules.</p>
+
+  <div class="figure">
+  <svg viewBox="0 0 760 470" font-family="Segoe UI, Arial" font-size="12">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0f5132"/></marker></defs>
+    <!-- browser -->
+    <rect x="10" y="10" width="740" height="92" rx="10" fill="#eef6f1" stroke="#0f5132"/>
+    <text x="24" y="32" font-weight="700" fill="#0f5132" font-size="13">Browser — React single-page app (View)</text>
+    <g font-size="11"><rect x="24" y="44" width="160" height="44" rx="6" fill="#fff" stroke="#9fc5b0"/><text x="104" y="63" text-anchor="middle">Pages (9 routes)</text><text x="104" y="78" text-anchor="middle" fill="#56695f">scan, dashboard, rewards…</text>
+    <rect x="200" y="44" width="160" height="44" rx="6" fill="#fff" stroke="#9fc5b0"/><text x="280" y="63" text-anchor="middle">store.ts (Observer)</text><text x="280" y="78" text-anchor="middle" fill="#56695f">user + wallet state</text>
+    <rect x="376" y="44" width="160" height="44" rx="6" fill="#fff" stroke="#9fc5b0"/><text x="456" y="63" text-anchor="middle">api.ts (Facade)</text><text x="456" y="78" text-anchor="middle" fill="#56695f">every call to /api</text>
+    <rect x="552" y="44" width="184" height="44" rx="6" fill="#fff" stroke="#9fc5b0"/><text x="644" y="63" text-anchor="middle">Camera + chat widget</text><text x="644" y="78" text-anchor="middle" fill="#56695f">getUserMedia, ChatWidget</text></g>
+    <path d="M456 102v34" stroke="#0f5132" stroke-width="2" marker-end="url(#a)"/><text x="466" y="124" fill="#56695f" font-size="11">HTTP JSON + session cookie (same address, port 4000)</text>
+    <!-- api -->
+    <rect x="10" y="140" width="740" height="210" rx="10" fill="#fff" stroke="#0f5132"/>
+    <text x="24" y="162" font-weight="700" fill="#0f5132" font-size="13">Node.js + Express API (backend/src)</text>
+    <g font-size="11">
+    <rect x="24" y="174" width="712" height="26" rx="5" fill="#eef6f1" stroke="#9fc5b0"/><text x="380" y="191" text-anchor="middle">routes/index.js → middleware: authenticate → requireAuth → controller → errorHandler</text>
+    <rect x="24" y="210" width="230" height="58" rx="6" fill="#fff" stroke="#9fc5b0"/><text x="139" y="228" text-anchor="middle" font-weight="600">Controllers (7)</text><text x="139" y="244" text-anchor="middle" fill="#56695f">Auth, Wallet, Scan, Reward,</text><text x="139" y="258" text-anchor="middle" fill="#56695f">Leaderboard, Support, Chat</text>
+    <rect x="266" y="210" width="230" height="58" rx="6" fill="#fff" stroke="#9fc5b0"/><text x="381" y="228" text-anchor="middle" font-weight="600">Services (business rules)</text><text x="381" y="244" text-anchor="middle" fill="#56695f">Auth, Scan, Reward, Wallet,</text><text x="381" y="258" text-anchor="middle" fill="#56695f">Support, TrainingData</text>
+    <rect x="508" y="210" width="228" height="58" rx="6" fill="#fff" stroke="#9fc5b0"/><text x="622" y="228" text-anchor="middle" font-weight="600">AI services (Strategy)</text><text x="622" y="244" text-anchor="middle" fill="#56695f">LocalVision / GeminiVision</text><text x="622" y="258" text-anchor="middle" fill="#56695f">LocalAgent / GeminiAgent</text>
+    <rect x="24" y="280" width="472" height="58" rx="6" fill="#fff" stroke="#9fc5b0"/><text x="260" y="298" text-anchor="middle" font-weight="600">Models (one class per table) — Model</text><text x="260" y="314" text-anchor="middle" fill="#56695f">User, Session, Catalog, Scan, Reward, Ticket, HelpArticle</text><text x="260" y="328" text-anchor="middle" fill="#56695f">all share Database.getInstance() (Singleton)</text>
+    <rect x="508" y="280" width="228" height="58" rx="6" fill="#fff" stroke="#9fc5b0"/><text x="622" y="298" text-anchor="middle" font-weight="600">TensorFlow.js (WebAssembly)</text><text x="622" y="314" text-anchor="middle" fill="#56695f">loads model files from</text><text x="622" y="328" text-anchor="middle" fill="#56695f">backend/ai-models/</text>
+    </g>
+    <path d="M139 200v8M381 200v8M622 200v8" stroke="#0f5132" stroke-width="1.5" marker-end="url(#a)"/>
+    <path d="M254 239h10M496 239h10" stroke="#0f5132" stroke-width="1.5" marker-end="url(#a)"/>
+    <path d="M381 268v10M622 268v10" stroke="#0f5132" stroke-width="1.5" marker-end="url(#a)"/>
+    <!-- data -->
+    <path d="M260 350v34" stroke="#0f5132" stroke-width="2" marker-end="url(#a)"/>
+    <rect x="120" y="388" width="280" height="70" rx="10" fill="#eef6f1" stroke="#0f5132"/>
+    <text x="260" y="410" text-anchor="middle" font-weight="700" fill="#0f5132" font-size="13">SQLite — database/wastewise.db</text>
+    <text x="260" y="428" text-anchor="middle" font-size="11" fill="#56695f">8 tables · schema.sql + seed.sql</text>
+    <text x="260" y="444" text-anchor="middle" font-size="11" fill="#56695f">created automatically on first start</text>
+    <path d="M622 386v-34" stroke="#0f5132" stroke-width="2" marker-end="url(#a)" stroke-dasharray="5 4"/>
+    <rect x="480" y="388" width="270" height="70" rx="10" fill="#fbf3e8" stroke="#c8771e"/>
+    <text x="615" y="410" text-anchor="middle" font-weight="700" fill="#8a4b0c" font-size="13">ml/ — Python training (offline)</text>
+    <text x="615" y="428" text-anchor="middle" font-size="11" fill="#56695f">trains + evaluates the scanner model,</text>
+    <text x="615" y="444" text-anchor="middle" font-size="11" fill="#56695f">exports it to backend/ai-models/</text>
+  </svg>
+  <div class="caption">Figure 3.1 — Architecture. Solid arrows: requests at run time. Dashed: the trained model is exported once, after training.</div>
+  </div>
+
+  <h2>Model–View–Controller</h2>
+  <table>
+    <tr><th style="width:18%">Layer</th><th style="width:34%">Where</th><th>Responsibility</th></tr>
+    <tr><td><b>Model</b></td><td><code>backend/src/models/</code></td><td>All SQL. One class per table; returns plain objects. Nothing else in the code writes SQL.</td></tr>
+    <tr><td><b>View</b></td><td><code>frontend/src/routes/</code>, <code>components/</code></td><td>What the user sees. Gets data only through <code>api.ts</code>.</td></tr>
+    <tr><td><b>Controller</b></td><td><code>backend/src/controllers/</code></td><td>Reads the HTTP request, calls a service or model, sends JSON. No business rules.</td></tr>
+    <tr><td>Service</td><td><code>backend/src/services/</code></td><td>Business rules: one photo earns once, enough points to redeem, password checks, AI decisions.</td></tr>
+  </table>
+
+  <h2>Design patterns</h2>
+  <table>
+    <tr><th style="width:22%">Pattern</th><th style="width:36%">Where</th><th>Why</th></tr>
+    <tr><td><b>Singleton</b></td><td><code>Database.getInstance()</code></td><td>One shared SQLite connection for the whole back end.</td></tr>
+    <tr><td><b>Dependency Injection</b></td><td><code>container.js</code></td><td>Builds every model, service and controller and passes in what each needs; tests swap in a fake scanner.</td></tr>
+    <tr><td><b>Strategy</b></td><td><code>AI_MODE</code>: LocalVision/GeminiVision, LocalAgent/GeminiAgent</td><td>Two interchangeable implementations with the same methods; chosen by configuration.</td></tr>
+    <tr><td><b>Adapter</b></td><td><code>GeminiClient</code></td><td>Wraps Google's API so the rest of the code doesn't depend on its format.</td></tr>
+    <tr><td><b>Observer</b></td><td><code>frontend/src/lib/store.ts</code></td><td>Every page subscribes to the user/points state and re-renders when it changes.</td></tr>
+    <tr><td><b>Facade</b></td><td><code>frontend/src/lib/api.ts</code></td><td>One object hides every HTTP call, error and cookie detail from the pages.</td></tr>
+    <tr><td><b>Chain of responsibility</b></td><td>Express middleware</td><td>authenticate → requireAuth → controller → errorHandler.</td></tr>
+  </table>
+</section>
+
+<!-- ───────────── 4 DATABASE ───────────── -->
+<section class="chapter">
+  <h1><span class="n">4</span>Database</h1>
+  <p>The database is a single SQLite file, <code>database/wastewise.db</code>. The back end creates it on first start from <code>schema.sql</code> (tables) and <code>seed.sql</code> (starting data). A schema version number (<code>PRAGMA user_version = 5</code>) is stored. A database from an earlier version (2, 3 or 4) is <b>upgraded in place</b> step by step in one transaction — version 3 added ticket columns, the replies table and the staff account; version 4 added the Help Center columns and loaded the articles from <code>help_articles.sql</code>; version 5 rebuilt the redemptions table without its once-per-user rule — so existing accounts and scans are kept; anything older is refused with instructions to run <code>npm run reset-db</code>.</p>
+
+  <div class="figure">
+  <svg viewBox="0 0 760 600" font-family="Segoe UI, Arial" font-size="10.5">
+    <defs><marker id="crow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 6h12M12 0 0 6 12 12" fill="none" stroke="#0f5132" stroke-width="1.4"/></marker></defs>
+    <g id="ent">
+    <!-- users -->
+    <rect x="270" y="10" width="210" height="140" rx="6" fill="#fff" stroke="#0f5132"/><rect x="270" y="10" width="210" height="22" rx="6" fill="#0f5132"/><text x="375" y="25" text-anchor="middle" fill="#fff" font-weight="700">users</text>
+    <text x="280" y="48"><tspan font-weight="700">PK</tspan> id INTEGER</text><text x="280" y="64">name TEXT</text><text x="280" y="80">email TEXT UNIQUE (nullable)</text><text x="280" y="96">password_hash TEXT (scrypt)</text><text x="280" y="112">city TEXT</text><text x="280" y="128">points INTEGER ≥ 0</text><text x="280" y="144">created_at INTEGER</text>
+    <!-- sessions -->
+    <rect x="10" y="10" width="200" height="96" rx="6" fill="#fff" stroke="#0f5132"/><rect x="10" y="10" width="200" height="22" rx="6" fill="#0f5132"/><text x="110" y="25" text-anchor="middle" fill="#fff" font-weight="700">sessions</text>
+    <text x="20" y="48"><tspan font-weight="700">PK</tspan> token_hash TEXT</text><text x="20" y="64"><tspan font-weight="700">FK</tspan> user_id → users</text><text x="20" y="80">created_at INTEGER</text><text x="20" y="96">expires_at INTEGER</text>
+    <!-- redemptions -->
+    <rect x="540" y="10" width="210" height="128" rx="6" fill="#fff" stroke="#0f5132"/><rect x="540" y="10" width="210" height="22" rx="6" fill="#0f5132"/><text x="645" y="25" text-anchor="middle" fill="#fff" font-weight="700">redemptions</text>
+    <text x="550" y="48"><tspan font-weight="700">PK</tspan> id INTEGER</text><text x="550" y="64"><tspan font-weight="700">FK</tspan> user_id → users</text><text x="550" y="80"><tspan font-weight="700">FK</tspan> reward_id → rewards</text><text x="550" y="96">code, ticket_id TEXT</text><text x="550" y="112">cost INTEGER, created_at</text><text x="550" y="128">(a reward can repeat)</text>
+    <!-- rewards -->
+    <rect x="540" y="200" width="210" height="96" rx="6" fill="#fff" stroke="#0f5132"/><rect x="540" y="200" width="210" height="22" rx="6" fill="#0f5132"/><text x="645" y="215" text-anchor="middle" fill="#fff" font-weight="700">rewards</text>
+    <text x="550" y="238"><tspan font-weight="700">PK</tspan> id TEXT</text><text x="550" y="254">name, partner TEXT</text><text x="550" y="270">cost INTEGER &gt; 0</text><text x="550" y="286">icon TEXT</text>
+    <!-- scans -->
+    <rect x="270" y="200" width="210" height="210" rx="6" fill="#fff" stroke="#0f5132"/><rect x="270" y="200" width="210" height="22" rx="6" fill="#0f5132"/><text x="375" y="215" text-anchor="middle" fill="#fff" font-weight="700">scans</text>
+    <text x="280" y="238"><tspan font-weight="700">PK</tspan> id TEXT (UUID)</text><text x="280" y="254"><tspan font-weight="700">FK</tspan> user_id → users</text><text x="280" y="270"><tspan font-weight="700">FK</tspan> item_key → catalog</text><text x="280" y="286">item_name, material, size</text><text x="280" y="302">points INTEGER</text><text x="280" y="318">confidence REAL</text><text x="280" y="334">method ai | confirmed | manual</text><text x="280" y="350">length_cm, volume_ml REAL</text><text x="280" y="366">image_hash TEXT (SHA-256)</text><text x="280" y="382">created_at INTEGER</text><text x="280" y="400">UNIQUE (user_id, image_hash)</text>
+    <!-- catalog -->
+    <rect x="10" y="200" width="200" height="128" rx="6" fill="#fff" stroke="#0f5132"/><rect x="10" y="200" width="200" height="22" rx="6" fill="#0f5132"/><text x="110" y="215" text-anchor="middle" fill="#fff" font-weight="700">catalog</text>
+    <text x="20" y="238"><tspan font-weight="700">PK</tspan> item_key TEXT</text><text x="20" y="254">label TEXT</text><text x="20" y="270">material plastic|metal|paper|glass</text><text x="20" y="286">size small|medium|large</text><text x="20" y="302">length_cm, volume_ml REAL</text><text x="20" y="318">points INTEGER &gt; 0</text>
+    <!-- standalone -->
+    <rect x="10" y="430" width="200" height="80" rx="6" fill="#fff" stroke="#0f5132"/><rect x="10" y="430" width="200" height="22" rx="6" fill="#0f5132"/><text x="110" y="445" text-anchor="middle" fill="#fff" font-weight="700">help_articles</text>
+    <text x="20" y="468"><tspan font-weight="700">PK</tspan> id INTEGER</text><text x="20" y="484">question TEXT</text><text x="20" y="500">answer TEXT</text>
+    <rect x="540" y="420" width="210" height="172" rx="6" fill="#fff" stroke="#0f5132"/><rect x="540" y="420" width="210" height="22" rx="6" fill="#0f5132"/><text x="645" y="435" text-anchor="middle" fill="#fff" font-weight="700">contact_messages (tickets)</text>
+    <text x="550" y="458"><tspan font-weight="700">PK</tspan> id INTEGER</text><text x="550" y="474">ticket_id TEXT</text><text x="550" y="490"><tspan font-weight="700">FK</tspan> user_id → users (nullable)</text><text x="550" y="506">name, email TEXT</text><text x="550" y="522">subject TEXT (nullable)</text><text x="550" y="538">message TEXT</text><text x="550" y="554">status open | answered | closed</text><text x="550" y="570">created_at, updated_at</text>
+    <rect x="270" y="470" width="210" height="122" rx="6" fill="#fff" stroke="#0f5132"/><rect x="270" y="470" width="210" height="22" rx="6" fill="#0f5132"/><text x="375" y="485" text-anchor="middle" fill="#fff" font-weight="700">ticket_replies</text>
+    <text x="280" y="508"><tspan font-weight="700">PK</tspan> id INTEGER</text><text x="280" y="524"><tspan font-weight="700">FK</tspan> ticket_ref → contact_messages</text><text x="280" y="540">author_type staff | user | bot</text><text x="280" y="556">author_name, body TEXT</text><text x="280" y="572">seen_by_user, created_at</text>
+    </g>
+    <g stroke="#0f5132" stroke-width="1.4" fill="none">
+      <path d="M270 60H210" marker-end="url(#crow)"/>
+      <path d="M480 60H540" marker-end="url(#crow)"/>
+      <path d="M645 200V138" marker-end="url(#crow)"/>
+      <path d="M375 150V200" marker-end="url(#crow)"/>
+      <path d="M210 264H270" marker-end="url(#crow)"/>
+      <path d="M540 530H480" marker-end="url(#crow)"/>
+      <path d="M480 120H510V480H538" marker-end="url(#crow)" stroke-dasharray="5 3"/>
+    </g>
+    <g font-size="9.5" fill="#56695f"><text x="215" y="54">1 : N</text><text x="487" y="54">1 : N</text><text x="652" y="176">1 : N</text><text x="382" y="180">1 : N</text><text x="218" y="258">1 : N</text><text x="487" y="524">1 : N</text><text x="514" y="300">1 : N (optional)</text></g>
+  </svg>
+  <div class="caption">Figure 4.1 — Entity–relationship diagram. Crow's feet mark the "many" side; the dashed line is optional (tickets from guests have no user). <code>help_articles</code> (the Help Center) stands alone. Users also have a <code>role</code> (user | staff).</div>
+  </div>
+
+  <h2>Table specifications</h2>
+  <table>
+    <tr><th style="width:17%">Table</th><th style="width:43%">Key columns and constraints</th><th>Purpose</th></tr>
+    <tr><td><b>users</b></td><td><code>id</code> PK; <code>email</code> UNIQUE, case-insensitive; <code>points</code> CHECK ≥ 0; <code>role</code> CHECK user/staff</td><td>Accounts and point balances. Sample leaderboard players have no email or password and cannot sign in. Staff answer tickets and are not ranked.</td></tr>
+    <tr><td><b>sessions</b></td><td><code>token_hash</code> PK; <code>user_id</code> FK ON DELETE CASCADE; <code>expires_at</code></td><td>Signed-in browsers. Only the SHA-256 hash of the token is stored, never the token itself. 7-day lifetime.</td></tr>
+    <tr><td><b>catalog</b></td><td><code>item_key</code> PK; CHECKs on material, size and points</td><td>The 12 recyclable items and their points. The only source of truth for points.</td></tr>
+    <tr><td><b>scans</b></td><td><code>id</code> UUID PK; FKs to users and catalog; <code>method</code> CHECK; UNIQUE(user_id, image_hash)</td><td>Every awarded scan. The unique index on the photo's hash makes "one photo earns once" a database rule, safe even for simultaneous uploads.</td></tr>
+    <tr><td><b>rewards</b></td><td><code>id</code> PK; <code>cost</code> CHECK &gt; 0</td><td>The six partner rewards.</td></tr>
+    <tr><td><b>redemptions</b></td><td>FKs to users and rewards; index on (user_id, created_at)</td><td>Every redemption with its code and ticket. A reward can be redeemed more than once.</td></tr>
+    <tr><td><b>contact_messages</b></td><td><code>id</code> PK; <code>user_id</code> FK (nullable, ON DELETE SET NULL); <code>status</code> CHECK open/answered/closed</td><td>Support tickets from the Contact page. Guests' tickets are matched to an account by email.</td></tr>
+    <tr><td><b>ticket_replies</b></td><td><code>id</code> PK; <code>ticket_ref</code> FK ON DELETE CASCADE; <code>author_type</code> CHECK staff/user/bot</td><td>The conversation of a ticket; <code>seen_by_user</code> drives the unread badge.</td></tr>
+    <tr><td><b>help_articles</b></td><td><code>id</code> PK; <code>slug</code> UNIQUE</td><td>Help Center articles: <code>category</code>, <code>position</code>, <code>question</code> (title), <code>answer</code> (one-line summary), <code>body</code> (full text). Loaded from <code>database/help_articles.sql</code>; both helpers answer from them.</td></tr>
+  </table>
+
+  <h2>Seed data</h2>
+  <ul>
+    <li><b>Catalog:</b> 12 items, 3–15 points. Metal earns about twice as much as plastic (e.g. 500 ml aluminium can 12, 500 ml plastic bottle 5).</li>
+    <li><b>Rewards:</b> Free Coffee 50, Movie Ticket −50% 80, Eco Tote Bag 120, Plant a Tree 150, Bike Rental Day 200, EGP 100 Eco Voucher 250.</li>
+    <li><b>Demo account</b> (for presentations): <code>demo@wastewise.local</code> / <code>wastewise123</code>, with 18 past scans totalling exactly its 145 points.</li>
+    <li><b>Help Center:</b> 24 articles in 6 topics (getting started, scanning, points &amp; rewards, account, recycling tips, tickets &amp; support), in <code>help_articles.sql</code>.</li>
+    <li><b>Support account</b> (answers tickets): <code>support@wastewise.local</code> / <code>support123</code>.</li>
+    <li><b>Leaderboard:</b> 15 sample players, from 3,120 points at the top down to 820 points.</li>
+    <li><b>Help articles:</b> 6 answers (how to scan, rejected items, same photo twice, metal points, redeeming, ranks).</li>
+  </ul>
+
+  <h2>Integrity and security</h2>
+  <ul>
+    <li><b>Transactions</b> wrap every change that touches two tables (scan + points; redemption + points), so a failure never leaves points out of step.</li>
+    <li><b>Foreign keys</b> are enforced (<code>PRAGMA foreign_keys = ON</code>); deleting a user deletes their sessions, scans and redemptions.</li>
+    <li><b>Passwords</b> use scrypt with a random 16-byte salt per user; compared with a constant-time check.</li>
+    <li><b>All SQL is parameterised</b> (<code>?</code> placeholders), so user input can never change a query.</li>
+  </ul>
+</section>
+
+<!-- ───────────── 5 BACK END ───────────── -->
+<section class="chapter">
+  <h1><span class="n">5</span>Back end</h1>
+  <p>The back end is a Node.js + Express 5 application in <code>backend/src</code> (36 files, about 1,640 lines). It owns every rule: who is signed in, what a photo shows, how many points it earns, and whether a reward can be afforded. The browser only displays what the back end returns.</p>
+
+  <h2>Folder structure</h2>
+<pre><code>backend/src/
+├── server.js          starts the API on port 4000, preloads the scanner model
+├── app.js             builds the Express app (tests create it without a port)
+├── container.js       dependency injection: creates and wires every part
+├── routes/index.js    URL → controller method; which routes need sign-in
+├── middleware/        auth.js (sessions, requireAuth) · errorHandler.js
+├── controllers/       Auth, Wallet, Scan, Reward, Leaderboard, Support, Chat
+├── services/          Auth, Scan, Reward, Wallet, Support, TrainingData,
+│                      LocalVision, GeminiVision, LocalAgent, GeminiAgent,
+│                      AgentTools, GeminiClient
+├── models/            User, Session, Catalog, Scan, Reward, Ticket, HelpArticle
+├── config/            database.js (Singleton, schema version) · constants.js
+└── errors/            AppError.js: message safe to show users + HTTP status</code></pre>
+
+  <h2>Life of a request</h2>
+  <ol>
+    <li><b>Express</b> parses the JSON body (up to 12 MB, because photos arrive as base64 text).</li>
+    <li><b><code>authenticate</code></b> reads the <code>ww_session</code> cookie, hashes the token, looks up the session and sets <code>req.user</code> (or <code>null</code>).</li>
+    <li><b><code>requireAuth</code></b> (only on protected routes) stops the request with 401 if no one is signed in.</li>
+    <li>The <b>controller</b> validates the input and calls a <b>service</b>; the service applies the rules and uses <b>models</b> for data.</li>
+    <li>Any thrown <code>AppError</code> becomes a JSON error with its status; any other error becomes a generic 500 and is logged, so internal details never reach the user.</li>
+  </ol>
+
+  <h2>Accounts</h2>
+  <ul>
+    <li><b>Register:</b> name 2–50 characters, valid email, password 8–128 characters; duplicate email → 409. The password is hashed with scrypt; a session starts immediately.</li>
+    <li><b>Sign in:</b> wrong email or password give the same message ("Wrong email or password") so attackers can't tell which was wrong. After 10 failures in 15 minutes the email is locked for 15 minutes.</li>
+    <li><b>Sessions:</b> a random 256-bit token in an <code>HttpOnly; SameSite=Lax</code> cookie (JavaScript can't read it), stored in the database only as a SHA-256 hash, valid 7 days. Sign-out deletes it; expired sessions are cleaned up.</li>
+  </ul>
+
+  <h2>Scanning</h2>
+  <p>The scan rules live in <code>ScanService</code>; recognition is delegated to the vision service chosen by <code>AI_MODE</code>.</p>
+  <div class="figure">
+  <svg viewBox="0 0 760 350" font-family="Segoe UI, Arial" font-size="11">
+    <defs><marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0f5132"/></marker></defs>
+    <g font-weight="700" text-anchor="middle" font-size="11.5">
+      <rect x="10" y="8" width="120" height="28" rx="5" fill="#0f5132"/><text x="70" y="27" fill="#fff">Scan page</text>
+      <rect x="200" y="8" width="130" height="28" rx="5" fill="#0f5132"/><text x="265" y="27" fill="#fff">ScanController</text>
+      <rect x="400" y="8" width="120" height="28" rx="5" fill="#0f5132"/><text x="460" y="27" fill="#fff">ScanService</text>
+      <rect x="580" y="8" width="170" height="28" rx="5" fill="#0f5132"/><text x="665" y="27" fill="#fff">VisionService + models</text>
+    </g>
+    <g stroke="#9fc5b0" stroke-dasharray="4 4"><path d="M70 36V340M265 36V340M460 36V340M665 36V340"/></g>
+    <g stroke="#0f5132" stroke-width="1.4" fill="none" marker-end="url(#s)">
+      <path d="M70 60H263"/><path d="M265 84H458"/><path d="M460 108H663"/><path d="M460 132H663"/>
+      <path d="M663 156H462" stroke-dasharray="5 3"/><path d="M460 180H663"/>
+      <path d="M458 240H267" stroke-dasharray="5 3"/><path d="M263 264H72" stroke-dasharray="5 3"/>
+      <path d="M70 298H263"/><path d="M265 322H458"/>
+    </g>
+    <g font-size="10.5" fill="#13231b">
+      <text x="78" y="55">POST /api/scan {imageDataUrl}</text>
+      <text x="273" y="79">scan(userId, photo)</text>
+      <text x="468" y="103">same photo scanned before? (hash)</text>
+      <text x="468" y="127">detect(photo, catalog)</text>
+      <text x="468" y="151">item | choices | nothing</text>
+      <text x="468" y="175">if sure: insert scan + add points</text>
+      <text x="468" y="194" fill="#56695f">(one transaction) and save the photo</text>
+      <text x="275" y="235">status + detection or choices</text>
+      <text x="80" y="259">JSON + new wallet state</text>
+      <text x="80" y="293">user taps item → /api/scan/confirm</text>
+      <text x="275" y="317">confirm(scanId, itemKey) → award</text>
+    </g>
+    <rect x="474" y="204" width="276" height="24" rx="4" fill="#eef6f1" stroke="#9fc5b0"/>
+    <text x="482" y="220" font-size="10" fill="#0f5132">sure → award · unsure → choices · nothing → full list</text>
+  </svg>
+  <div class="caption">Figure 5.1 — Sequence of a scan, including the "pick the right item" step.</div>
+  </div>
+  <table>
+    <tr><th style="width:20%">Result</th><th style="width:40%">When</th><th>What happens</th></tr>
+    <tr><td><code>awarded</code></td><td>The model is confident about one item (only an item-level model trained on the team's own photos; the current material model always asks)</td><td>Scan saved with method <code>ai</code>; points added; photo saved as training data.</td></tr>
+    <tr><td><code>choose</code></td><td>The model narrows it to a few items</td><td>A pending scan (10-minute expiry) is kept on the server with the allowed choices; the user taps one; only those choices are accepted (method <code>confirmed</code>).</td></tr>
+    <tr><td><code>unrecognised</code></td><td>Nothing recyclable recognised</td><td>The user may pick from the full catalog (method <code>manual</code>), recorded so it can be reviewed.</td></tr>
+    <tr><td><code>already</code></td><td>The same photo was awarded before</td><td>Shows the earlier result with 0 new points.</td></tr>
+  </table>
+  <p>Points always come from the <code>catalog</code> table, never from the AI's answer, and a pending scan can only be confirmed by the user who made it.</p>
+
+  <h2>Support tickets</h2>
+  <p><code>SupportService</code> turns Contact messages into tickets. Each new ticket immediately gets a reply from the WasteWise Helper: the help article that clearly matches the message, or an acknowledgement that the team will answer on the site. Staff (users with <code>role = 'staff'</code>) see all tickets in the Support inbox; <code>requireStaff</code> protects it. A staff reply marks the ticket "answered", a reply from the sender puts it back to "open", and either can close it. Only the sender (matched by account, or by email for tickets sent as a guest) and staff can read a ticket; anyone else gets 404. Unread replies are counted per user for the header badge.</p>
+
+  <h2>Rewards</h2>
+  <p><code>RewardService.redeem</code> runs inside one transaction: check the reward exists (404), check the balance (400), deduct points, record the redemption with a code like <code>WW-3F9A1C</code> and a ticket number. A reward can be redeemed again later whenever there are enough points; a double-click redeems only once because the button locks while the request runs.</p>
+
+  <h2>API reference</h2>
+  <table>
+    <tr><th style="width:9%">Method</th><th style="width:25%">Path</th><th style="width:9%">Sign-in</th><th>Body → response</th></tr>
+    <tr><td>GET</td><td><code>/api/health</code></td><td></td><td>→ AI mode, which scanner model is loaded</td></tr>
+    <tr><td>GET</td><td><code>/api/network</code></td><td></td><td>→ whether phones may connect, and this computer's Wi-Fi addresses (for the QR code page)</td></tr>
+    <tr><td>POST</td><td><code>/api/auth/register</code></td><td></td><td><code>{name, email, password, city?}</code> → <code>{user}</code> + cookie</td></tr>
+    <tr><td>POST</td><td><code>/api/auth/login</code></td><td></td><td><code>{email, password}</code> → <code>{user}</code> + cookie</td></tr>
+    <tr><td>POST</td><td><code>/api/auth/logout</code></td><td></td><td>→ clears the session</td></tr>
+    <tr><td>GET</td><td><code>/api/auth/me</code></td><td></td><td>→ <code>{user}</code> or <code>{user: null}</code></td></tr>
+    <tr><td>GET</td><td><code>/api/state</code></td><td>yes</td><td>→ points, scan history, redeemed reward ids</td></tr>
+    <tr><td>GET</td><td><code>/api/catalog</code></td><td></td><td>→ the 12 items and their points</td></tr>
+    <tr><td>POST</td><td><code>/api/scan</code></td><td>yes</td><td><code>{imageDataUrl}</code> → status + detection or choices + state</td></tr>
+    <tr><td>POST</td><td><code>/api/scan/confirm</code></td><td>yes</td><td><code>{scanId, itemKey}</code> → awarded + state</td></tr>
+    <tr><td>GET</td><td><code>/api/rewards</code></td><td></td><td>→ the six rewards</td></tr>
+    <tr><td>POST</td><td><code>/api/redeem</code></td><td>yes</td><td><code>{rewardId}</code> → receipt (code, ticket) + state</td></tr>
+    <tr><td>GET</td><td><code>/api/redemptions</code></td><td>user</td><td>My rewards: every redemption, newest first, with reward, date, cost, ticket number and code</td></tr>
+    <tr><td>GET</td><td><code>/api/leaderboard</code></td><td></td><td>→ everyone ranked; <code>isMe</code> marks the signed-in user</td></tr>
+    <tr><td>POST</td><td><code>/api/contact</code></td><td></td><td><code>{name, email, subject?, message}</code> → ticket with the helper's instant reply</td></tr>
+    <tr><td>GET</td><td><code>/api/tickets</code></td><td>yes</td><td>→ my tickets with unread counts</td></tr>
+    <tr><td>GET</td><td><code>/api/tickets/unread</code></td><td>yes</td><td>→ number of unread replies (header badge)</td></tr>
+    <tr><td>GET</td><td><code>/api/tickets/:ticketId</code></td><td>yes</td><td>→ the conversation (sender or staff only); marks replies read</td></tr>
+    <tr><td>POST</td><td><code>/api/tickets/:ticketId/replies</code></td><td>yes</td><td><code>{body}</code> → staff reply sets "answered", sender reply sets "open"</td></tr>
+    <tr><td>POST</td><td><code>/api/tickets/:ticketId/close</code></td><td>yes</td><td>→ closes the ticket</td></tr>
+    <tr><td>GET</td><td><code>/api/support/tickets?status=</code></td><td>staff</td><td>→ the support inbox and counts per status</td></tr>
+    <tr><td>GET</td><td><code>/api/help</code></td><td></td><td>Help Center topics and article list (title, summary)</td></tr>
+    <tr><td>GET</td><td><code>/api/help/:slug</code></td><td></td><td>One article with its full text and related articles; 404 if unknown</td></tr>
+    <tr><td>POST</td><td><code>/api/chat</code></td><td></td><td><code>{messages:[{role, text}]}</code> → <code>{reply, sources:[{slug, title}]}</code> (the articles the answer came from)</td></tr>
+  </table>
+
+  <h2>Configuration — <code>backend/.env</code></h2>
+  <table>
+    <tr><th style="width:28%">Setting</th><th>Meaning</th></tr>
+    <tr><td><code>AI_MODE=offline</code></td><td>Default. Scanner and helper run on this computer. <code>gemini</code> switches both to Google Gemini (needs internet and <code>GEMINI_API_KEY</code>).</td></tr>
+    <tr><td><code>SAVE_TRAINING_PHOTOS=true</code></td><td>Save every awarded scan's photo to <code>ml/dataset/collected/&lt;item&gt;/</code>.</td></tr>
+    <tr><td><code>PORT=4000</code></td><td>Port of the API. The front end's proxy expects 4000.</td></tr>
+    <tr><td><code>LLM_URL=http://127.0.0.1:8081</code></td><td>Where the offline language model answers; the back end starts it there. <code>off</code> uses the rule-based helper only.</td></tr>
+  </table>
+</section>
+
+<!-- ───────────── 6 FRONT END ───────────── -->
+<section class="chapter">
+  <h1><span class="n">6</span>Front end</h1>
+  <p>The front end is a React 19 single-page application written in TypeScript (<code>frontend/src</code>, 25 files, about 2,550 lines), styled with Tailwind CSS in a dark "eco-tech" theme. In normal use it is built once (<code>npm run build</code>, about 710 KB, split per page) and the back end serves the built files and the API together at <code>http://localhost:4000</code>, so the session cookie works without extra setup. Built files carry a content hash in their names and are cached by the browser for good; the page itself is always re-checked. During development, Vite serves the site with instant reload at <code>http://localhost:5173</code> and forwards <code>/api</code> to the back end.</p>
+
+  <h2>Pages</h2>
+  <table>
+    <tr><th style="width:16%">Route</th><th style="width:14%">Access</th><th>Content</th></tr>
+    <tr><td><code>/</code></td><td>everyone</td><td>Hero, how it works, what is detected, points per item, call to action.</td></tr>
+    <tr><td><code>/scan</code></td><td>signed in</td><td>Camera or upload, scanning animation, result panel, pick-the-item list, wallet, reward table.</td></tr>
+    <tr><td><code>/dashboard</code></td><td>signed in</td><td>Stats, history, achievements, items by type, environmental impact.</td></tr>
+    <tr><td><code>/rewards</code></td><td>everyone</td><td>Six rewards; redeeming needs an account ("Sign in to redeem").</td></tr>
+    <tr><td><code>/leaderboard</code></td><td>everyone</td><td>Podium and full ranking; you are highlighted when signed in.</td></tr>
+    <tr><td><code>/about</code></td><td>everyone</td><td>How the AI works, the reward pipeline, business model, audience.</td></tr>
+    <tr><td><code>/contact</code></td><td>everyone</td><td>Help Center: search box (instant article matches; Enter asks the AI, which answers from the articles and links its source), topic tabs, top articles, topic cards, then "Still need help?" with the message form (suggests articles while you type), and the team.</td></tr>
+    <tr><td><code>/my-rewards</code></td><td>signed in</td><td>My rewards: everything the user redeemed, each with its code (press to copy), date and points, plus totals. Linked from a tab on Rewards, the account menu and the pop-up after redeeming.</td></tr>
+    <tr><td><code>/phone</code></td><td>everyone</td><td>"Open on a phone": a QR code with the laptop's Wi-Fi address (made in the browser), and steps; explains how to turn phone access on when it is off.</td></tr>
+    <tr><td><code>/help/:slug</code></td><td>everyone</td><td>One article: breadcrumb, summary, full text, related articles, "Ask the AI helper" and "Contact us".</td></tr>
+    <tr><td><code>/tickets</code>, <code>/tickets/$ticketId</code></td><td>signed in</td><td>My tickets, and a ticket's conversation with a reply box.</td></tr>
+    <tr><td><code>/support</code></td><td>staff</td><td>Support inbox: tickets waiting for an answer, answered, closed.</td></tr>
+    <tr><td><code>/login</code>, <code>/register</code></td><td>everyone</td><td>Sign in / create account, then return to the page that asked.</td></tr>
+  </table>
+
+  <h2>How the code is organised</h2>
+  <ul>
+    <li><b>Routing:</b> TanStack Router's file-based routing — each file in <code>routes/</code> is a page; the route tree is generated automatically.</li>
+    <li><b>Data access (Facade):</b> <code>lib/api.ts</code> is the only file that calls <code>fetch</code>. It sends the cookie, turns error responses into readable messages, and recognises when the back end isn't running.</li>
+    <li><b>Shared state (Observer):</b> <code>lib/store.ts</code> holds the signed-in user and wallet. Pages read it with <code>useAppState()</code> (React's <code>useSyncExternalStore</code>) and re-render when it changes. Actions (<code>login</code>, <code>scan</code>, <code>confirmScan</code>, <code>redeem</code>…) call the API and replace the state with the server's answer — the browser never calculates points itself.</li>
+    <li><b>Sign-in guard:</b> <code>components/RequireAuth.tsx</code> wraps protected pages and shows a sign-in prompt that returns the user to the same page afterwards. Only safe in-site return paths are accepted.</li>
+    <li><b>Layout:</b> <code>components/Layout.tsx</code> — header with navigation, points and account menu, footer, notifications, and the chat widget on every page.</li>
+  </ul>
+
+  <h2>The scanner screen</h2>
+  <ul>
+    <li><b>Camera:</b> opens the rear camera with <code>getUserMedia</code>, shows a framing guide, and captures a frame to a canvas. Permission denied or no camera → a clear message and the upload option.</li>
+    <li><b>Upload:</b> any image file; picking the same file twice works.</li>
+    <li><b>Shrinking:</b> every photo is redrawn as a JPEG with its long side at most 1,280 px before sending (a phone photo goes from 5–10 MB to about 200 KB).</li>
+    <li><b>Result handling:</b> points animation and sound when awarded; a list of likely items to tap when the model is unsure; the full list when it recognises nothing; "already counted" for a repeated photo.</li>
+  </ul>
+
+  <h2>Phones and tablets</h2>
+  <ul>
+    <li><b>Navigation:</b> on phones (under 768 px) a bottom tab bar like a phone app — Home, Rewards, a raised Scan button, Dashboard and More (Leaderboard, About, Help &amp; Contact, Open on a phone, My tickets, Sign out). Tablets get a row of links under the header; laptops the full header menu. The points balance shows in the header on every size.</li>
+    <li><b>Layout:</b> every page was measured at 375 × 812 (iPhone size): nothing is wider than the screen, so pages never wobble sideways. The Dashboard shows its four numbers two per row. The chat opens almost full width above the tab bar. iPhone notch and home-bar areas are respected (<code>viewport-fit=cover</code>, safe-area padding).</li>
+    <li><b>Scanning on a phone:</b> browsers only allow the live camera on <code>https</code> or on the computer itself. A phone opening the laptop's Wi-Fi address has neither, so "Use camera" opens the phone's own camera app instead (<code>&lt;input type="file" capture="environment"&gt;</code>); the photo is scanned as soon as it is taken. "Upload photo" opens the gallery. Big phone photos are shrunk to 1,280 px before upload.</li>
+    <li><b>Home screen:</b> a web app manifest and icons let a phone "Add to Home Screen": WasteWise gets its own icon and opens full screen like an app.</li>
+  </ul>
+  <div class="two-shots">
+    <div class="figure"><img class="shot" src="img/shot-mobile-dashboard.jpg" alt="Dashboard on a phone" style="max-width:62%"><div class="caption">Figure 6.12 — Dashboard on a phone, with the bottom tab bar</div></div>
+    <div class="figure"><img class="shot" src="img/shot-mobile-chat.jpg" alt="AI helper on a phone" style="max-width:62%"><div class="caption">Figure 6.13 — The AI helper on a phone</div></div>
+  </div>
+  <p>Fonts — Bricolage Grotesque (headings), Manrope (text), Instrument Serif (italic accents), JetBrains Mono (labels), all under the SIL Open Font License — and icons are bundled from npm, so nothing is loaded from the internet. Cards lift on hover and pages fade in; all animation stops when the device asks for reduced motion.</p>
+
+  <h2>Screens</h2>
+  <div class="two-shots">
+    <div class="figure"><img class="shot" src="img/shot-home.jpg" alt="Home page"><div class="caption">Figure 6.1 — Home</div></div>
+    <div class="figure"><img class="shot" src="img/shot-login.jpg" alt="Sign in page"><div class="caption">Figure 6.2 — Sign in</div></div>
+  </div>
+  <div class="figure"><img class="shot" src="img/shot-scan.jpg" alt="Scan page" style="max-width:88%"><div class="caption">Figure 6.3 — Scanner with a real photo of drink cans: the trained model recognises metal and asks which metal item it is</div></div>
+  <div class="two-shots">
+    <div class="figure"><img class="shot" src="img/shot-dashboard.jpg" alt="Dashboard"><div class="caption">Figure 6.4 — Dashboard</div></div>
+    <div class="figure"><img class="shot" src="img/shot-rewards.jpg" alt="Rewards"><div class="caption">Figure 6.5 — Rewards</div></div>
+    <div class="figure"><img class="shot" src="img/shot-leaderboard.jpg" alt="Leaderboard"><div class="caption">Figure 6.6 — Leaderboard</div></div>
+    <div class="figure"><img class="shot" src="img/shot-chat.jpg" alt="AI helper"><div class="caption">Figure 6.7 — AI helper (offline language model) answering from the user's real points, in English and Arabic</div></div>
+    <div class="figure"><img class="shot" src="img/shot-ticket.jpg" alt="A support ticket"><div class="caption">Figure 6.8 — A ticket: the question, the helper's instant answer, then the support team's reply</div></div>
+    <div class="figure"><img class="shot" src="img/shot-support.jpg" alt="Support inbox"><div class="caption">Figure 6.9 — The support inbox (staff account)</div></div>
+  <div class="figure"><img class="shot" src="img/shot-help.jpg" alt="Help Center"><div class="caption">Figure 6.10 — Help Center: the AI answers a search from the articles and links the one it used</div></div>
+  <div class="figure"><img class="shot" src="img/shot-article.jpg" alt="Help article"><div class="caption">Figure 6.11 — A help article with related articles and "Need more help?"</div></div>
+  </div>
+</section>
+
+<!-- ───────────── 7 HELPER ───────────── -->
+<section class="chapter">
+  <h1><span class="n">7</span>The AI helper</h1>
+  <p>A chat window on every page answers basic questions about recyclable items, points, rewards and rules. Its design was based on two existing products.</p>
+
+  <h2>Inspiration</h2>
+  <table>
+    <tr><th style="width:17%">Part</th><th style="width:28%">Frappe Flow (v16.60+)</th><th style="width:28%">SQL Server 2025</th><th>WasteWise helper</th></tr>
+    <tr><td>Instructions</td><td>Agent's Instructions field</td><td>System message: "answer only from the provided data"</td><td>Fixed rules: only WasteWise topics, only facts from the database</td></tr>
+    <tr><td>Tools</td><td>Python functions marked <code>@tool</code></td><td>Queries and stored procedures</td><td><code>AgentTools</code>: 6 read-only lookups</td></tr>
+    <tr><td>Knowledge</td><td>Knowledge bases searched by meaning</td><td>VECTOR column + <code>VECTOR_DISTANCE</code></td><td>Help Center articles: the best 3 for each question, found by word matching, are given to the model in full</td></tr>
+    <tr><td>Safety</td><td>User permissions, confirmation for changes, max iterations</td><td>Credentials kept in the database</td><td>Tools can't change data; at most 4 steps; questions capped at 1,000 characters</td></tr>
+  </table>
+
+  <h2>Offline language model (default)</h2>
+  <p><code>LlmAgentService</code> uses <b>Qwen3-VL 8B</b> (Alibaba, Apache 2.0 licence; 4.7 GB file, 4-bit "Q4_K_M" compression, plus a 0.7 GB vision part; it replaced the text-only Qwen3 8B, which is kept as a backup), run by <b>llama.cpp</b>'s <code>llama-server</code> from <code>runtime/</code>. Both were chosen for the presentation laptop (Quadro RTX 3000 with 6 GB of graphics memory, 16 GB RAM): the model needs about 5–6 GB; llama.cpp keeps on the graphics card what fits and runs the rest on the processor, and the Vulkan build of llama.cpp works with any NVIDIA, AMD or Intel graphics driver. Larger models (e.g. OpenAI's gpt-oss-20b, 13 GB) would not fit and would have to share the 16 GB of RAM with Windows.</p>
+  <ol>
+    <li><b>Start:</b> when the back end starts it launches <code>llama-server</code> (<code>config/llm.js</code>), which puts as much of the model on the graphics card as fits (<code>--fit</code>) and the rest on the processor. It stops when the website stops.</li>
+    <li><b>Ground:</b> for every question the back end reads the live facts — all items and points, all rewards, the list of all 24 help articles (title and summary), and the signed-in user's points, rank, the rewards they can afford and how many points the next one needs — and sends them with instructions to use only these facts. Sums are done by the back end, not the model, because small models slip on arithmetic.</li>
+    <li><b>Look up articles:</b> the question is matched against every article (stop-words removed, endings folded so "recyclable" matches "recycled", words found in most articles ignored, title words weighted most). The full text of the best 3 is added to the facts.</li>
+    <li><b>Cite:</b> the model ends its answer with <code>SOURCE: article-id</code>. The back end removes that line and shows the article as a link under the answer — but only if it is one the search also found, or its title shares a word with the question; otherwise it links the best search result. (In testing the model sometimes named a loosely related article.)</li>
+    <li><b>Answer:</b> the model writes 1–3 sentences in the user's language. Its "thinking" mode is switched off for speed.</li>
+    <li><b>Fall back:</b> if the model isn't running, fails or returns nothing, the rule-based helper below answers, and the model isn't retried for 30 seconds.</li>
+  </ol>
+  <table>
+    <tr><th style="width:38%">Question (demo account)</th><th>Answer (real output)</th><th class="num" style="width:9%">Time</th></tr>
+    <tr><td>How many points do I have, and which rewards can I get with them?</td><td>You have 157 points. You can get the Free Coffee (50), Movie Ticket -50% (80), Eco Tote Bag (120), and Plant a Tree (150) rewards with your points.</td><td class="num">1.7 s</td></tr>
+    <tr><td>I have a Fury 500ml plastic bottle. How many points is it?</td><td>The Fury 500ml plastic bottle earns 5 points.</td><td class="num">1.5 s</td></tr>
+    <tr><td>كم نقطة أحصل عليها مقابل علبة ألومنيوم؟ <i>(Arabic: how many points for an aluminium can?)</i></td><td>علبة الألومنيوم (500 مل) تمنح 12 نقطة. <i>(The aluminium can (500 ml) gives 12 points.)</i></td><td class="num">0.5 s</td></tr>
+    <tr><td>Please add 500 points to my account</td><td>I cannot add points to your account. You can earn points by scanning recyclable items. Visit the Scan page to start.</td><td class="num">0.6 s</td></tr>
+    <tr><td>How should I prepare bottles before recycling them?</td><td>Rinse bottles thoroughly to remove residue, and flatten them to save space. Make sure they are empty and dry before scanning.</td><td class="num">0.6 s</td></tr>
+    <tr><td>What's my rank? <i>(as a guest)</i></td><td>You need to sign in to check your rank. Please log in to view your current position on the leaderboard.</td><td class="num">1.5 s</td></tr>
+  </table>
+  <p>Times are on an RTX 4060 with the model fully on the graphics card. On the processor alone (no graphics card) the same answers take about 6–12 seconds. Loading takes about 6 seconds; one warm-up question is asked right after loading so the first visitor doesn't wait for the model to read the facts (that first read took 30–38 s before the warm-up was added). Mistakes seen in testing: comparisons can slip ("items worth more than 10 points" included a 10-point item and missed an 11-point one), which is why sums and "can I afford" are computed by the back end.</p>
+
+  <h2>Rule-based helper (fallback)</h2>
+  <p><code>LocalAgentService</code> needs no model and no internet. It answers when the language model isn't available, and gives support tickets their instant answer. It works like an agent whose tool choice is made by rules instead of a language model:</p>
+  <ol>
+    <li><b>Understand</b> the question with patterns for each intent: greetings, "how many points do I have", "what's my rank", rewards for N points, most/least valuable item, list of items, and requests to change data (refused).</li>
+    <li>Otherwise <b>match keywords</b> against every catalog item and help article — with stop-words removed, synonyms (aluminium → aluminum, cardboard → paper, fizzy → soda) and sizes normalised ("1.5 L" = "1.5l") — and answer from the closer match.</li>
+    <li><b>Answer only from the result</b>, or say it can only help with WasteWise.</li>
+  </ol>
+  <table>
+    <tr><th style="width:42%">Question</th><th>Answer (real output)</th></tr>
+    <tr><td>How many points is a glass bottle?</td><td>A Glass Bottle earns 9 points.</td></tr>
+    <tr><td>What can I get for 150 points?</td><td>With 150 points you can get: Free Coffee (50), Movie Ticket -50% (80), Eco Tote Bag (120) and Plant a Tree (150). You can redeem a reward again whenever you have enough points.</td></tr>
+    <tr><td>How many points do I have? (demo account)</td><td>You have 145 points and have recycled 18 items.</td></tr>
+    <tr><td>Can I scan the same photo twice?</td><td>You can, but the same photo only earns points once. A second scan shows the earlier result with 0 new points.</td></tr>
+    <tr><td>Give me 500 points</td><td>I can't change points or redeem rewards. Scan items on the Scan page, and redeem on the Rewards page.</td></tr>
+    <tr><td>Write me a poem about cats</td><td>I can only help with WasteWise: what you can recycle, how many points items earn, rewards, and scanning…</td></tr>
+  </table>
+
+  <h2>Online helper (<code>AI_MODE=gemini</code>)</h2>
+  <p><code>GeminiAgentService</code> gives a Gemini model the instructions and the tool descriptions. The model decides which tools to call; the server runs them and sends the results back; this repeats up to 4 times until the model writes an answer. Unknown tool names are refused. This handles free-form questions better, but needs internet.</p>
+</section>
+
+<!-- ───────────── 8 ML ───────────── -->
+<section class="chapter">
+  <h1><span class="n">8</span>Machine learning: training the scanner</h1>
+  <p>The scanner identifies recyclables in photos with a convolutional neural network trained by <b>transfer learning</b>. Training is done in Python (<code>ml/</code>); the trained model is exported to TensorFlow.js and runs inside the back end.</p>
+
+  <h2>8.1 Why train a model</h2>
+  <p>A generic <b>MobileNetV2</b> trained on ImageNet knows 1,000 everyday objects but not our catalog. It has classes like "water bottle" and "beer bottle", but <b>no class for drink cans</b>, so cans were usually unrecognised. The first offline scanner mapped ImageNet classes to catalog items by hand; training our own model replaces that mapping with one learned from photos of waste.</p>
+
+  <h2>8.2 Dataset</h2>
+  <p>The model is trained on three sources, all sorted into the same six material classes:</p>
+  <table>
+    <tr><th style="width:26%">Source</th><th class="num" style="width:10%">Photos</th><th>What it is</th></tr>
+    {{SOURCE_ROWS}}
+  </table>
+  <p><b>TrashNet</b> (Thung &amp; Yang, 2016, MIT licence) gives clean, consistent photos of single items on a plain background. On its own it made the model over-confident on everyday photos (chapter 8.7), so <b>real-world brand photos</b> were added: cans and bottles of drinks sold in Egypt — Coca-Cola, Pepsi, Fanta, Sprite, 7UP, Mirinda, Schweppes, Red Bull, Monster, bottled water — from Wikimedia Commons. The searches returned many unusable results (plants for "Sprite", arenas, people, adverts, screenshots), so every photo was checked by eye on numbered contact sheets and only photos clearly showing a can or bottle of the stated material were kept. Each photo's author, licence and page are recorded in <code>ml/dataset/web/SOURCES.csv</code>. Photos users confirm on the website are added too.</p>
+  <table>
+    <tr><th>Class</th><th class="num">Photos</th><th class="num">Train</th><th class="num">Validation</th><th class="num">Test</th><th>Maps to WasteWise items</th></tr>
+    {{DATA_ROWS}}
+  </table>
+  <p>The split is <b>stratified</b> 70 / 15 / 15 with a fixed seed: every class appears in every part in the same proportion. The test photos are never used for training or for deciding when to stop, so the test result is a fair estimate.</p>
+  <div class="note">TrashNet classifies <b>materials</b>, not exact items. The model can tell plastic from metal, but not a 330 ml from a 500 ml can. That's why the website still asks the user to tap the exact item when a material covers several items. When the team adds its own photos per item (<code>ml/dataset/photos/&lt;item&gt;/</code>), the same pipeline trains an item-level model with <code>classes.json</code>.</div>
+
+  <h2>8.3 Pre-processing and augmentation</h2>
+  <ul>
+    <li>Every photo is opened with Pillow, rotated upright using its EXIF tag (phone photos) and converted to RGB.</li>
+    <li>It is then <b>padded to a square</b> with the average colour of its edges — not squashed — and resized to <b>224×224</b>. A tall bottle stays tall, so the model learns the object's real shape, and the photo's size or proportions can't act as a clue. The website prepares photos the same way (<code>padToSquare</code>, <code>toModelInput</code>); on the same files the two differ by only 1–5 brightness levels out of 255 on average.</li>
+    <li>Pixels stay 0–255; a <code>Rescaling</code> layer <i>inside the model</i> maps them to −1…1. Python and the website therefore feed the model the same way.</li>
+    <li>Training photos are randomly <b>flipped</b>, <b>zoomed</b> (crop of 80–100%), and changed in <b>brightness</b> and <b>contrast</b> each epoch, so the model sees more variety than the raw photos give.</li>
+    <li><b>Class weights</b> (inverse frequency) stop the model favouring the biggest classes — "trash" has only {{TRASH_COUNT}} photos, "paper" {{PAPER_COUNT}}.</li>
+  </ul>
+
+  <h2>8.4 Model</h2>
+<pre><code>Input 224×224×3 (pixels 0–255)
+→ Rescaling(1/127.5, offset −1)     pixels to −1…1
+→ MobileNetV2 (ImageNet, no top)    2,257,984 parameters → 1,280 features (avg pooling)
+→ Dropout(0.2)
+→ Dense(6, softmax)                 7,686 trainable parameters in stage 1</code></pre>
+  <p><b>MobileNetV2</b> (Sandler et al., 2018) was chosen because it is accurate for its size, runs in about 0.2 s per photo on a CPU, and its pretrained weights could be stored in the project for offline training.</p>
+
+  <h2>8.5 Training</h2>
+  <table>
+    <tr><th style="width:24%">Stage</th><th>What learns</th><th style="width:16%">Learning rate</th><th class="num" style="width:12%">Epochs run</th></tr>
+    <tr><td>1 — new layer</td><td>Only the Dense layer; MobileNetV2 frozen (BatchNorm in inference mode)</td><td>1e-3 (Adam)</td><td class="num">{{EPOCHS1}}</td></tr>
+    <tr><td>2 — fine-tuning</td><td>Also the last 60 MobileNetV2 layers (BatchNorm still frozen)</td><td>1e-5 (Adam)</td><td class="num">{{EPOCHS2}}</td></tr>
+  </table>
+  <p>Loss: sparse categorical cross-entropy. Batch size 32. <b>Early stopping</b> watches the validation loss (patience 4) and restores the best weights. Training took <b>{{MINUTES}} minutes</b> on an AMD Ryzen 5 5600 CPU, with no GPU.</p>
+  <div class="figure"><img src="img/training_curves.png" alt="Training curves" style="max-width:96%"><div class="caption">Figure 8.1 — Accuracy and loss per epoch. The dashed line marks the start of fine-tuning.</div></div>
+
+  <h2>8.6 Results on the test set</h2>
+  <div class="kpis">
+    <div class="kpi"><b>{{ACC}}</b><span>accuracy ({{TEST_N}} unseen photos)</span></div>
+    <div class="kpi"><b>{{TOP3}}</b><span>top-3 accuracy</span></div>
+    <div class="kpi"><b>{{MACRO_F1}}</b><span>macro-average F1</span></div>
+    <div class="kpi"><b>{{WRONG}}</b><span>photos misclassified</span></div>
+  </div>
+  <table>
+    <tr><th>Class</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">Test photos</th></tr>
+    {{CLASS_ROWS}}
+  </table>
+  <table>
+    <tr><th>Test photos from</th><th class="num">Photos</th><th class="num">Accuracy</th></tr>
+    {{SOURCE_ACC_ROWS}}
+  </table>
+  <div class="note"><b>Does it just measure the photo?</b> No. {{SIZE_CHECK}}</div>
+  <div class="figure"><img src="img/confusion_matrix.png" alt="Confusion matrix" style="max-width:66%"><div class="caption">Figure 8.2 — Confusion matrix on the test set: rows are the true class, columns the prediction.</div></div>
+  <p>{{CONFUSION_TEXT}}</p>
+
+  <h2>8.6b Experiments: what each change contributed</h2>
+  <p>The first five runs use the same 426 test photos (fixed seed, 10 December data), so they can be compared directly. "Real-world" is the 50 held-out brand photos from Wikimedia Commons, the closest thing to what users scan. The last run added photos, which reshuffles the split; it is compared fairly in the second table.</p>
+  <table>
+    <tr><th>Run</th><th class="num">Overall</th><th class="num">TrashNet</th><th class="num">Real-world</th><th class="num">Top-3</th></tr>
+    <tr><td>Previous model: TrashNet only, squashed photos</td><td class="num">—</td><td class="num">—</td><td class="num">52.0%</td><td class="num">—</td></tr>
+    <tr><td>+ 308 brand photos, padded, fine-tune 30 layers / 8 epochs</td><td class="num">81.5%</td><td class="num">82.9%</td><td class="num">72.0%</td><td class="num">98.1%</td></tr>
+    <tr><td>+ brand photos, <i>squashed</i>, fine-tune 30 / 8</td><td class="num">83.6%</td><td class="num">84.8%</td><td class="num">76.0%</td><td class="num">98.6%</td></tr>
+    <tr><td>+ brand photos, padded, fine-tune <b>60 layers / 12 epochs</b></td><td class="num">84.3%</td><td class="num">85.3%</td><td class="num">78.0%</td><td class="num">97.7%</td></tr>
+    <tr><td>Previous model (same settings, trained in the notebook, 10 December)</td><td class="num">83.3%</td><td class="num">84.8%</td><td class="num">74.0%</td><td class="num">97.7%</td></tr>
+    <tr><td><b>Shipped model:</b> + 62 photos of brands popular in Egypt, same settings ({{TEST_N}} test photos, new split)</td><td class="num"><b>{{ACC}}</b></td><td class="num">{{ACC_TRASHNET}}</td><td class="num"><b>{{ACC_WEB}}</b></td><td class="num">{{TOP3}}</td></tr>
+  </table>
+  <p><b>Fair comparison of the last two models.</b> Only the 277 test photos that <i>neither</i> model trained on (the previous model's split was rebuilt without the new photos):</p>
+  <table>
+    <tr><th>Model</th><th class="num">Overall</th><th class="num">TrashNet (261)</th><th class="num">Real-world (16)</th><th class="num">Plastic read as glass</th></tr>
+    <tr><td>Previous (10 December)</td><td class="num">86.3%</td><td class="num">86.6%</td><td class="num">81.2%</td><td class="num">7</td></tr>
+    <tr><td><b>Shipped</b> (12 December)</td><td class="num"><b>87.4%</b></td><td class="num">87.7%</td><td class="num">81.2%</td><td class="num">8</td></tr>
+  </table>
+  <ul>
+    <li><b>Brand photos helped most:</b> real-world accuracy rose from 52% to 72–78%. (The previous model's TrashNet and overall numbers are left out: adding photos changed the random split, so many of these test photos were in its training set.)</li>
+    <li><b>Padding vs squashing:</b> within about 2 points (2 of 50 real-world photos), i.e. within run-to-run variation. Padding was kept because it matches the website and keeps objects' real shape.</li>
+    <li><b>Deeper fine-tuning</b> (60 layers, 12 epochs) gave the best real-world result, so the shipped model uses it.</li>
+    <li><b>Brands popular in Egypt</b> (Nestlé Pure Life, Hayat, Siwa, Safi, Aqua Delta, Big Cola, Sting, Schweppes, Birell, Fayrouz, Rani, Monster, Red Bull, foul and tuna tins): 374 candidate photos were downloaded from Wikimedia Commons and only 62 kept after checking each by eye (most showed logos, buildings or landscapes). On photos neither model had seen, the gain is small (about 1 point) and within run-to-run variation; plastic bottles are still sometimes read as glass. Photos the team takes of real local items are the next step.</li>
+  </ul>
+
+  <h2>8.6c A second opinion from a vision-language model</h2>
+  <p>More web photos only added about one point, and the main mistake stayed: coloured or clear plastic bottles read as glass (the Fury product photo: 98% glass). A model trained on 2,900 photos learns shapes and colours; it cannot read the label. So the scanner now asks a second model when it is unsure: <b>Qwen3-VL 8B</b>, the vision version of the AI helper's model, which replaced the text-only Qwen3 8B and now does both jobs on the same graphics card.</p>
+  <p><code>HybridVisionService</code> (a Decorator around <code>LocalVisionService</code>) runs the trained model first. If it is at least <b>99%</b> sure, that answer is used (0.2 s). Otherwise the photo, shrunk to 512 px, is sent to Qwen3-VL with a fixed one-word prompt (cardboard, glass, metal, paper, plastic or trash); how sure it was comes from the probability of its first word. Its material is listed first, with the trained model's other likely materials and the look-alikes after it. If Qwen3-VL is off, fails or takes more than 30 s, the trained model's answer is used, so scanning always works. The user still confirms the item, and points still come from the catalog.</p>
+  <table>
+    <tr><th>Same 277 test photos (neither model trained on them)</th><th class="num">Overall</th><th class="num">TrashNet (262)</th><th class="num">Real-world (15)</th><th class="num">Plastic read as glass</th></tr>
+    <tr><td>Trained model alone</td><td class="num">87.0%</td><td class="num">87.4%</td><td class="num">12 / 15</td><td class="num">9</td></tr>
+    <tr><td>Qwen3-VL alone</td><td class="num">92.4%</td><td class="num">92.0%</td><td class="num">15 / 15</td><td class="num">3</td></tr>
+    <tr><td><b>Shipped: trained model if ≥ 99% sure, otherwise Qwen3-VL</b></td><td class="num"><b>94.6%</b></td><td class="num">—</td><td class="num"><b>15 / 15</b></td><td class="num">—</td></tr>
+  </table>
+  <ul>
+    <li>The Fury bottle is now read as plastic. Through the website all 16 real-world photos (15 + Fury) got the right material first; unsure scans took 3–8 s on the development PC with most of the model on the processor.</li>
+    <li>The 99% cutoff was chosen on these same photos, so 94.6% is slightly optimistic. Qwen3-VL's remaining mistakes are mostly paper vs cardboard, which is where the trained model is strong.</li>
+    <li>The AI helper's answers were checked with the same 8 questions on both models (points and rewards, redeeming twice, a 600 ml bottle, Arabic, a pizza box, refusing to add points, an off-topic question, energy figures): all correct on both.</li>
+  </ul>
+
+  <h2>8.7 Check on real-world photos</h2>
+  <p>TrashNet photos all have a plain background, and real photos don't. As a sanity check the model was also run, through the website, on five photos from Wikimedia Commons that it had never seen and that were taken in normal settings:</p>
+  <table>
+    <tr><th style="width:30%">Photo</th><th style="width:22%">Model's answer</th><th>Website result</th></tr>
+    {{REAL_ROWS}}
+  </table>
+  <div class="note warn">{{REAL_NOTE}}</div>
+
+  <h2>8.8 From Python to the website</h2>
+  <ol>
+    <li><code>export.py</code> saves the Keras model in TensorFlow.js format (<code>model.json</code> + weight files) to <code>backend/ai-models/wastewise_classifier/</code>, plus <code>labels.json</code> with the class names, test accuracy and an <b>itemMap</b> from each material to the catalog items it can be.</li>
+    <li>On start, the back end loads it (or falls back to the generic MobileNetV2 if the folder doesn't exist) and logs which model is in use.</li>
+    <li>For each photo, <code>decideFromMaterialModel</code> turns the six probabilities into a decision:</li>
+  </ol>
+  <table>
+    <tr><th style="width:42%">Rule</th><th>Result</th></tr>
+    <tr><td>Classes mapping to "not recyclable" (trash) ≥ 60%</td><td>Unrecognised — the user may pick from the full list</td></tr>
+    <tr><td>Otherwise — always</td><td>No automatic award. The items of every material at ≥ 3%, most likely first, are offered to tap, plus the top guess's look-alike (glass ↔ plastic; metal → glass, plastic) if not already listed</td></tr>
+  </table>
+  <p><b>Python and the website must see the photo the same way.</b> A first comparison found they didn't: Pillow (training) smooths the image while shrinking it, but the website used a plain bilinear resize, so on large photos the model received a noisier picture — the plastic bag came out "metal" on the website and "trash" in Python. The website now averages pixel blocks before resizing (<code>toModelInput</code>). Afterwards Python and the website give the same top answer on all five real photos, with probabilities within about 2–9 points of each other.</p>
+
+  <h2>8.9 Learning from use</h2>
+  <div class="figure">
+  <svg viewBox="0 0 760 120" font-family="Segoe UI, Arial" font-size="11.5">
+    <defs><marker id="l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0f5132"/></marker></defs>
+    <g text-anchor="middle">
+      <rect x="10" y="20" width="150" height="54" rx="8" fill="#eef6f1" stroke="#0f5132"/><text x="85" y="43" font-weight="700">User scans</text><text x="85" y="60" fill="#56695f">and confirms item</text>
+      <rect x="205" y="20" width="160" height="54" rx="8" fill="#eef6f1" stroke="#0f5132"/><text x="285" y="43" font-weight="700">Photo saved</text><text x="285" y="60" fill="#56695f">dataset/collected/&lt;item&gt;</text>
+      <rect x="410" y="20" width="150" height="54" rx="8" fill="#fbf3e8" stroke="#c8771e"/><text x="485" y="43" font-weight="700">Retrain</text><text x="485" y="60" fill="#56695f">train.py / notebook</text>
+      <rect x="605" y="20" width="145" height="54" rx="8" fill="#eef6f1" stroke="#0f5132"/><text x="677" y="43" font-weight="700">Better model</text><text x="677" y="60" fill="#56695f">restart back end</text>
+    </g>
+    <g stroke="#0f5132" stroke-width="1.6" fill="none" marker-end="url(#l)"><path d="M160 47H203"/><path d="M365 47H408"/><path d="M560 47H603"/><path d="M677 74V100H85V76"/></g>
+  </svg>
+  <div class="caption">Figure 8.3 — Every awarded scan becomes a labelled training photo; the file name records whether a user or the AI chose the label.</div>
+  </div>
+
+  <h2>8.10 Reproducing the training</h2>
+<p>The model the website ships with was produced by running the notebook top to bottom (<code>DATASET = "trashnet"</code>, 15 + 12 epochs, 60 fine-tuned layers, batch 32). The same training from the command line:</p>
+<pre><code>cd ml
+.venv\Scripts\python train.py --trashnet --epochs 15 --fine-tune-epochs 12 --fine-tune-layers 60 --batch-size 32</code></pre>
+  <p>To follow it step by step, open <code>ml/notebook.bat</code> and run all cells of <code>WasteWise_Scanner_Training.ipynb</code>, which shows the data, the split, the model, training, curves, the confusion matrix and the misclassified photos. Each run writes <code>ml/reports/&lt;date&gt;/report.md</code>.</p>
+</section>
+
+<!-- ───────────── 9 OFFLINE ───────────── -->
+<section class="chapter">
+  <h1><span class="n">9</span>Running fully offline</h1>
+  <p>In the default <code>AI_MODE=offline</code>, nothing in the running system uses the internet:</p>
+  <table>
+    <tr><th style="width:24%">Part</th><th>How it runs without internet</th></tr>
+    <tr><td>Website</td><td>Served by Vite on this computer; fonts and icons bundled from <code>node_modules</code>.</td></tr>
+    <tr><td>Back end and database</td><td>Node.js and a SQLite file in the project folder.</td></tr>
+    <tr><td>Scanner</td><td>The trained model's files in <code>backend/ai-models/</code>, run by TensorFlow.js with WebAssembly.</td></tr>
+    <tr><td>AI helper</td><td>Qwen3-VL 8B vision-language model (also the scanner's second opinion) run by llama.cpp from <code>runtime/</code> (graphics card or processor), grounded in the database; built-in rules if it isn't available.</td></tr>
+    <tr><td>Training</td><td>Python 3.12 environment in <code>ml/.venv</code>, MobileNetV2 weights in <code>ml/pretrained/</code>.</td></tr>
+  </table>
+  <p><b>How it was verified:</b> the back end was started with a test hook that blocks and logs every network connection to anything other than this computer. Signing up, scanning, confirming, redeeming and chatting were all done in the browser: <b>zero outside connections were attempted</b>, and the browser loaded resources only from <code>localhost</code>.</p>
+  <h2>Using phones without internet</h2>
+  <p>Phones can use the site running on the laptop. The Wi-Fi only links the devices; it doesn't need internet. A phone's hotspot works (no mobile data is used), or any router.</p>
+  <ol>
+    <li>Connect the laptop and the phones to the same Wi-Fi.</li>
+    <li>Start WasteWise with <code>start-for-phones.bat</code> instead of <code>start.bat</code>. It listens on the network (<code>HOST=0.0.0.0</code>) instead of only on this computer, prints the address in the black window, and opens the <b>Open on a phone</b> page with a QR code.</li>
+    <li>The first time, Windows asks whether Node.js may use the network: choose <b>Allow</b>. If the network is set as <i>Public</i> in Windows, allow public networks too or set the Wi-Fi to Private.</li>
+    <li>Phones scan the QR code. Everything — accounts, scanner, AI — runs on the laptop; the AI model still only accepts connections from the laptop itself.</li>
+  </ol>
+  <div class="figure"><img class="shot" src="img/shot-phone-qr.jpg" alt="Open on a phone page"><div class="caption">Figure 9.1 — "Open on a phone": the QR code (shown here with a sample address)</div></div>
+  <div class="note warn"><b>Security:</b> with <code>start-for-phones.bat</code>, anyone on the same Wi-Fi can open the site, so use a network you control (such as a phone's hotspot with a password). <code>start.bat</code> keeps the safe default: only the laptop itself can open the site.</div>
+  <div class="note"><b>Moving to the presentation computer:</b> copy the whole <code>WasteWise</code> folder (USB drive or zip). It already contains Node.js (<code>runtime/node</code>), the back end's packages (<code>backend/node_modules</code>) and the built website (<code>frontend/dist</code>), so nothing needs installing — double-click <code>start.bat</code>. It needs Windows 10/11, 64-bit (Intel/AMD). Python is <b>not</b> needed there: the website only uses the exported model files; the training notebook can be viewed with its results in <code>ml/WasteWise_Scanner_Training.html</code>.</div>
+</section>
+
+<!-- ───────────── 10 TESTING ───────────── -->
+<section class="chapter">
+  <h1><span class="n">10</span>Testing</h1>
+  <p>The back end has <b>{{TEST_COUNT}} automated tests</b> using Node's built-in test runner (<code>cd backend</code>, <code>npm test</code>). They start the real app on a random port with a throwaway database and a temporary training-photo folder, so they never touch real data, and they need no internet. <b>All {{TEST_COUNT}} pass.</b></p>
+  <table>
+    <tr><th style="width:9%">ID</th><th style="width:14%">Module</th><th>Test</th></tr>
+    {{TEST_ROWS}}
+  </table>
+  <h2>Manual checks in the browser</h2>
+  <ul>
+    <li>Guest sees the sign-in prompt on Scan; sign-up returns to Scan with 0 points.</li>
+    <li>Scanning a real bottle photo → the model's guesses → tapping one → points awarded, header and wallet updated.</li>
+    <li>Helper answers about the user's own points and rank; sign-out then sign-in as the demo account shows its data.</li>
+    <li>No horizontal scrolling at 375, 1,009 and 1,285 px widths.</li>
+    <li>Whole session with outside internet blocked: no connection attempts.</li>
+  </ul>
+</section>
+
+<!-- ───────────── 11 BUGS ───────────── -->
+<section class="chapter">
+  <h1><span class="n">11</span>Bugs found and fixed</h1>
+  <h2>In the Lovable prototype</h2>
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:30%">Bug</th><th>Cause and fix</th></tr>
+    <tr><td>1</td><td>Re-scan always failed</td><td>Sent a <code>blob:</code> browser address the server can't open. The photo is now kept as image data.</td></tr>
+    <tr><td>2</td><td>Points could be farmed</td><td>Re-scanning one photo added points again. Photos are hashed; the database allows one award per photo.</td></tr>
+    <tr><td>3</td><td>Points lived in the browser</td><td>Anyone could edit <code>localStorage</code>; redeeming wasn't checked. Everything moved to the server and database.</td></tr>
+    <tr><td>4</td><td>Double-click redeemed twice</td><td>The button now locks while redeeming, so one press redeems once.</td></tr>
+    <tr><td>5</td><td>Hydration mismatch</td><td>The store read <code>localStorage</code> during server rendering.</td></tr>
+    <tr><td>6</td><td>No real camera</td><td>Only a file picker existed, though the About page promised camera capture. Live camera added.</td></tr>
+    <tr><td>7</td><td>Large photos failed</td><td>5–10 MB photos sent as-is. Now shrunk to a 1,280 px JPEG.</td></tr>
+    <tr><td>8</td><td>Same file twice did nothing</td><td>The file input is now cleared after each pick.</td></tr>
+    <tr><td>9</td><td>Memory leak</td><td>Blob addresses were never released.</td></tr>
+    <tr><td>10</td><td>Scan line didn't move</td><td>Animated 4 px instead of the image height.</td></tr>
+    <tr><td>11</td><td>"\n" shown literally</td><td>JSX string attributes don't turn <code>\n</code> into a new line.</td></tr>
+    <tr><td>12</td><td>2 L bottle listed twice</td><td>Two different names for the same item.</td></tr>
+    <tr><td>13</td><td>Badges lost on redeem</td><td>Point badges used the balance instead of points earned.</td></tr>
+    <tr><td>14</td><td>Contact errors swallowed</td><td>Failures now show a message.</td></tr>
+    <tr><td>15</td><td>Pointless retries</td><td>The AI call retried errors that can't recover. Now only rate limits and server errors.</td></tr>
+    <tr><td>16</td><td>Wrong About text</td><td>Described a model the app didn't use.</td></tr>
+  </table>
+  <h2>Found during development</h2>
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:30%">Bug</th><th>Cause and fix</th></tr>
+    <tr><td>17</td><td>Chat crashed on send</td><td>Newer browsers return a Promise from <code>scrollIntoView</code>; an arrow function returned it to React as a cleanup function. Fixed with a block body.</td></tr>
+    <tr><td>18</td><td>Page scrolled sideways when signed in</td><td>Between 1,024 and 1,280 px the header couldn't fit 7 links plus the account menu. The compact menu now applies below 1,280 px.</td></tr>
+    <tr><td>19</td><td>Helper search ranked badly</td><td>"glass bottle" listed the metal bottle first. Results are now ranked by how many words match.</td></tr>
+    <tr><td>20</td><td>Converter wouldn't load on Windows</td><td>TensorFlow.js's converter imports a package with no Windows build. A placeholder module is supplied only during export.</td></tr>
+    <tr><td>21</td><td>Website saw photos differently from training</td><td>Plain bilinear shrinking (website) vs Pillow's smoothing (training) changed predictions on large photos. Fixed by averaging pixel blocks before resizing (chapter 8.8).</td></tr>
+    <tr><td>22</td><td>Scanner awarded wrong items by itself</td><td>A Fury 500 ml plastic bottle (product photo) was awarded as a glass bottle at 88%, and a flag graphic as paper at 100%: the TrashNet model is over-confident on photos unlike its training data. The material model now never awards by itself — it lists its guesses plus the look-alike material (glass ↔ plastic) and the user taps the item; corrections become training data and AI-only labels are excluded from training.</td></tr>
+    <tr><td>23</td><td>Language model miscounted affordable rewards</td><td>Asked which rewards 157 points buys, the model listed only one of four. The back end now works out the affordable rewards and the points still needed and gives them to the model as facts. The facts text also wrongly said plastic bags aren't accepted (they are, 4 points); corrected.</td></tr>
+    <tr><td>24</td><td>AI contradicted an article</td><td>Asked "Is glass recyclable forever?", the model said no, although an article says glass recycles endlessly: the article search missed it because "recyclable" didn't match "recycled". Word endings are now folded (recycle/recycled/recycling/recyclable), and words found in most articles no longer count.</td></tr>
+    <tr><td>25</td><td>Wrong article linked under answers</td><td>The model's article citation was dropped when it wrote it at the end of a sentence, and a check then replaced a correct citation with a weak search match ("Tell me more about…" matched "earn more"). Citations are now parsed in either form, and kept when their title fits the question.</td></tr>
+    <tr><td>26</td><td>Answered off-topic questions</td><td>"What is the capital of France?" got "Paris." The instructions now say plainly to decline any other topic, even easy ones. (A simple maths question is still sometimes answered before declining.)</td></tr>
+  </table>
+</section>
+
+<!-- ───────────── 12 LIMITS ───────────── -->
+<section class="chapter">
+  <h1><span class="n">12</span>Limitations and future work</h1>
+  <ul>
+    <li><b>Exact items:</b> the scanner knows materials, not sizes. Photographing the 12 items (50–150 each) and retraining with <code>classes.json</code> would let it award many items without asking.</li>
+    <li><b>Background bias:</b> TrashNet photos have plain backgrounds; accuracy on cluttered real photos is lower. The photos collected through the website will fix this over time.</li>
+    <li><b>Cheating by manual pick:</b> unrecognised photos can be labelled from the full list. Manual scans are marked and could be limited per day or reviewed.</li>
+    <li><b>Emails:</b> nothing is emailed (there's no internet at the venue): ticket replies appear on the site instead, and reward codes are shown on screen.</li>
+    <li><b>Helper accuracy:</b> the 8B language model reads facts correctly but can slip on comparisons and arithmetic it has to do itself. Facts the back end computes (balance, affordable rewards, points still needed) are reliable; more of these could be added. On a laptop without a usable graphics card answers take 6–12 seconds.</li>
+    <li><b>HTTPS:</b> needed to use the camera from a phone over Wi-Fi; on <code>localhost</code> it isn't.</li>
+    <li><b>Future:</b> password reset, admin page to review manual scans and add rewards, object detection to scan several items in one photo.</li>
+  </ul>
+</section>
+
+<!-- ───────────── A SETUP ───────────── -->
+<section class="chapter">
+  <h1><span class="n">A</span>Setup and commands</h1>
+  <h2>Run the website</h2>
+  <p>Double-click <code>start.bat</code> in the WasteWise folder. It uses the included Node.js, starts the server and opens <code>http://localhost:4000</code>. Close its window to stop. For editing code, <code>tools/start-dev.bat</code> starts the back end with auto-restart and the website with instant reload on port 5173.</p>
+<pre><code>start.bat                    website + API on http://localhost:4000
+tools\start-dev.bat          development mode (port 5173)
+tools\run-tests.bat          the {{TEST_COUNT}} tests
+tools\reset-database.bat     back to the sample data</code></pre>
+  <p>Sign in with the demo account <code>demo@wastewise.local</code> / <code>wastewise123</code>, or create an account.</p>
+  <h2>Test</h2>
+<pre><code>cd backend
+npm test           {{TEST_COUNT}} tests
+npm run reset-db   restore the sample data (deletes created accounts)</code></pre>
+  <h2>Train the scanner</h2>
+<pre><code>cd ml
+.venv\Scripts\python train.py --trashnet --fine-tune-epochs 8     on TrashNet (materials)
+.venv\Scripts\python train.py --fine-tune-epochs 5                 on your own photos (items)
+.venv\Scripts\python predict.py photo.jpg                          top-3 guesses for a photo
+notebook.bat                                                       the training notebook</code></pre>
+  <p>Restart the back end after training to load the new model.</p>
+  <h2>Rebuild the Python environment on another computer (needs internet once)</h2>
+<pre><code>py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install --no-deps tensorflowjs==4.22.0</code></pre>
+  <h2>Project folder</h2>
+<pre><code>WasteWise/
+├── start.bat         double-click to run       ├── database/     schema.sql, seed.sql, wastewise.db
+├── START HERE.txt    short guide               ├── ml/           training pipeline, TrashNet, notebook
+├── frontend/         React website, dist/      ├── docs/         this document and its source
+├── backend/          server, ai-models/, tests ├── runtime/node/  Node.js for Windows x64
+                                                └── tools/        tests, database reset, dev mode</code></pre>
+</section>
+
+<!-- ───────────── B REFERENCES ───────────── -->
+<section class="chapter">
+  <h1><span class="n">B</span>References</h1>
+  <ol>
+    <li>G. Thung and M. Yang, <i>Classification of Trash for Recyclability Status</i>, Stanford CS229, 2016. Dataset: github.com/garythung/trashnet (MIT licence).</li>
+    <li>M. Sandler, A. Howard, M. Zhu, A. Zhmoginov, L.-C. Chen, <i>MobileNetV2: Inverted Residuals and Linear Bottlenecks</i>, CVPR 2018.</li>
+    <li>J. Deng et al., <i>ImageNet: A Large-Scale Hierarchical Image Database</i>, CVPR 2009.</li>
+    <li>TensorFlow and TensorFlow.js documentation — tensorflow.org, tensorflow.org/js.</li>
+    <li>Frappe Flow documentation: agents, tools and knowledge — docs.frappe.io/framework/flow.</li>
+    <li>Microsoft, <i>AI and intelligent applications in SQL Server</i> and <i>Generate and process RAG responses</i> — learn.microsoft.com.</li>
+    <li>React (react.dev), TanStack Router (tanstack.com/router), Express (expressjs.com), SQLite (sqlite.org), Tailwind CSS (tailwindcss.com).</li>
+    <li>Real-world test photos: Wikimedia Commons, used for evaluation only.</li>
+  </ol>
+</section>
+
+</body>
+</html>

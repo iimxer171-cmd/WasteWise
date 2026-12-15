@@ -1,0 +1,31 @@
+@startuml
+!include _style.iuml
+hide footbox
+title SD-3  Send a support message (design level)
+actor Sender
+participant "Contact page\n(Help Center)" as UI
+participant ":SupportController" as C
+participant ":SupportService" as S
+participant ":TicketModel" as TM
+participant ":LocalAgentService" as L
+participant ":AgentTools" as AT
+
+Sender -> UI : fill in form, Send
+UI -> C : POST /api/contact {name, email, subject, message}
+C -> S : create(user?, form)
+S -> S : validate fields
+S -> TM : create(ticketId, userId?, name, email, …)
+TM --> S : ticketRef
+S -> L : helpArticleFor(subject + message)
+L -> AT : allHelpArticles()
+AT --> L : 24 articles
+L --> S : best article or null
+alt article clearly matches
+  S -> TM : addReply(bot, summary + link /help/slug)
+else no match
+  S -> TM : addReply(bot, "the team will answer here")
+end
+S --> C : ticket view
+C --> UI : 201 {ticketId, ticket}
+UI --> Sender : receipt with instant answer
+@enduml

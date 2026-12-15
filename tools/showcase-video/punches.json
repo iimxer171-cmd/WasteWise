@@ -1,0 +1,5 @@
+[
+  { "scene": "scan", "ref": "scanResult", "at": 0.2, "dur": 3.2, "zoom": 1.45, "cx": 905, "cy": 300, "info": true, "what": "vision AI says plastic" },
+  { "scene": "dashboard", "ref": "show:dashboard", "at": 0.8, "dur": 2.8, "zoom": 1.25, "cx": 600, "cy": 320, "info": true, "what": "points, items, energy, rank" },
+  { "scene": "chat", "ref": "chatAnswer", "at": 0.2, "dur": 4.4, "zoom": 1.45, "cx": 925, "cy": 360, "info": true, "what": "AI answer" }
+]

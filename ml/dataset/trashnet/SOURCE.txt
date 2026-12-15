@@ -1,0 +1,2 @@
+﻿TrashNet (dataset-resized), Gary Thung & Mindy Yang, 2016. MIT License.
+https://github.com/garythung/trashnet  -  downloaded from https://huggingface.co/datasets/garythung/trashnet

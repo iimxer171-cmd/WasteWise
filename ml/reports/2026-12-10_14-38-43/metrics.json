@@ -1,0 +1,717 @@
+{
+  "by_source": {
+    "collected": {
+      "n": 1,
+      "accuracy": 0.0
+    },
+    "trashnet": {
+      "n": 375,
+      "accuracy": 0.8293333333333334
+    },
+    "web": {
+      "n": 50,
+      "accuracy": 0.72
+    }
+  },
+  "size_invariance": {
+    "photos": 40,
+    "same_answer": 0.9,
+    "mean_max_prob_change": 0.05165314311861948
+  },
+  "accuracy": 0.8145539906103286,
+  "top3_accuracy": 0.9812206572769953,
+  "report": {
+    "cardboard": {
+      "precision": 0.828125,
+      "recall": 0.8833333333333333,
+      "f1-score": 0.8548387096774194,
+      "support": 60.0
+    },
+    "glass": {
+      "precision": 0.8089887640449438,
+      "recall": 0.782608695652174,
+      "f1-score": 0.7955801104972375,
+      "support": 92.0
+    },
+    "metal": {
+      "precision": 0.8513513513513513,
+      "recall": 0.8181818181818182,
+      "f1-score": 0.8344370860927153,
+      "support": 77.0
+    },
+    "paper": {
+      "precision": 0.8426966292134831,
+      "recall": 0.8426966292134831,
+      "f1-score": 0.8426966292134831,
+      "support": 89.0
+    },
+    "plastic": {
+      "precision": 0.7840909090909091,
+      "recall": 0.7931034482758621,
+      "f1-score": 0.7885714285714286,
+      "support": 87.0
+    },
+    "trash": {
+      "precision": 0.6818181818181818,
+      "recall": 0.7142857142857143,
+      "f1-score": 0.6976744186046512,
+      "support": 21.0
+    },
+    "accuracy": 0.8145539906103286,
+    "macro avg": {
+      "precision": 0.7995118059198115,
+      "recall": 0.8057016064903976,
+      "f1-score": 0.8022997304428224,
+      "support": 426.0
+    },
+    "weighted avg": {
+      "precision": 0.8150296038856334,
+      "recall": 0.8145539906103286,
+      "f1-score": 0.8145357404975165,
+      "support": 426.0
+    }
+  },
+  "confusion": [
+    [
+      53,
+      0,
+      1,
+      6,
+      0,
+      0
+    ],
+    [
+      1,
+      72,
+      4,
+      1,
+      14,
+      0
+    ],
+    [
+      2,
+      3,
+      63,
+      5,
+      3,
+      1
+    ],
+    [
+      6,
+      1,
+      1,
+      75,
+      1,
+      5
+    ],
+    [
+      2,
+      13,
+      2,
+      0,
+      69,
+      1
+    ],
+    [
+      0,
+      0,
+      3,
+      2,
+      1,
+      15
+    ]
+  ],
+  "mistakes": [
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\plastic\\plastic370.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.5993673205375671
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\plastic\\plastic121.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.527798056602478
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\trash\\trash121.jpg",
+      "true": "trash",
+      "predicted": "metal",
+      "confidence": 0.5188146233558655
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper30.jpg",
+      "true": "paper",
+      "predicted": "cardboard",
+      "confidence": 0.516737163066864
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\cardboard\\cardboard144.jpg",
+      "true": "cardboard",
+      "predicted": "paper",
+      "confidence": 0.991338849067688
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\cardboard\\cardboard163.jpg",
+      "true": "cardboard",
+      "predicted": "paper",
+      "confidence": 0.9208164811134338
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper242.jpg",
+      "true": "paper",
+      "predicted": "trash",
+      "confidence": 0.48189225792884827
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\plastic\\plastic78.jpg",
+      "true": "plastic",
+      "predicted": "cardboard",
+      "confidence": 0.6973042488098145
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\plastic\\plastic_0078.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.40542706847190857
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper113.jpg",
+      "true": "paper",
+      "predicted": "trash",
+      "confidence": 0.49183201789855957
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass344.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.84978187084198
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\plastic\\plastic481.jpg",
+      "true": "plastic",
+      "predicted": "cardboard",
+      "confidence": 0.3471308648586273
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\metal\\metal370.jpg",
+      "true": "metal",
+      "predicted": "paper",
+      "confidence": 0.3705522119998932
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass99.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.8751134872436523
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass25.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.5082973837852478
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\metal\\metal_0173.jpg",
+      "true": "metal",
+      "predicted": "cardboard",
+      "confidence": 0.34495073556900024
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\plastic\\plastic_0076.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.7294902205467224
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\metal\\metal_0172.jpg",
+      "true": "metal",
+      "predicted": "paper",
+      "confidence": 0.9981905817985535
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper334.jpg",
+      "true": "paper",
+      "predicted": "trash",
+      "confidence": 0.4479673504829407
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass269.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.5815950036048889
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper386.jpg",
+      "true": "paper",
+      "predicted": "cardboard",
+      "confidence": 0.8143073320388794
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\cardboard\\cardboard99.jpg",
+      "true": "cardboard",
+      "predicted": "paper",
+      "confidence": 0.6240575909614563
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper568.jpg",
+      "true": "paper",
+      "predicted": "trash",
+      "confidence": 0.8876351714134216
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper181.jpg",
+      "true": "paper",
+      "predicted": "cardboard",
+      "confidence": 0.8235440254211426
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\metal\\metal176.jpg",
+      "true": "metal",
+      "predicted": "plastic",
+      "confidence": 0.6607571840286255
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\plastic\\plastic_0143.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.9920064806938171
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\plastic\\plastic6.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.8507006168365479
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\glass\\glass_0060.jpg",
+      "true": "glass",
+      "predicted": "cardboard",
+      "confidence": 0.9453155994415283
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\metal\\metal_0140.jpg",
+      "true": "metal",
+      "predicted": "paper",
+      "confidence": 0.9549168944358826
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass188.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.9436390995979309
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\trash\\trash102.jpg",
+      "true": "trash",
+      "predicted": "plastic",
+      "confidence": 0.7955610156059265
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass470.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.6970266699790955
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass176.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.9942834973335266
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\trash\\trash59.jpg",
+      "true": "trash",
+      "predicted": "paper",
+      "confidence": 0.42147865891456604
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass477.jpg",
+      "true": "glass",
+      "predicted": "metal",
+      "confidence": 0.448802649974823
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\metal\\metal_0046.jpg",
+      "true": "metal",
+      "predicted": "plastic",
+      "confidence": 0.9802640676498413
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\plastic\\plastic_0085.jpg",
+      "true": "plastic",
+      "predicted": "metal",
+      "confidence": 0.8024430274963379
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\metal\\metal209.jpg",
+      "true": "metal",
+      "predicted": "trash",
+      "confidence": 0.39102187752723694
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\trash\\trash32.jpg",
+      "true": "trash",
+      "predicted": "paper",
+      "confidence": 0.39862576127052307
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass294.jpg",
+      "true": "glass",
+      "predicted": "metal",
+      "confidence": 0.7233953475952148
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\cardboard\\cardboard118.jpg",
+      "true": "cardboard",
+      "predicted": "paper",
+      "confidence": 0.5211668014526367
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\plastic\\plastic196.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.6390905380249023
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\plastic\\plastic164.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.8033814430236816
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\collected\\water-bottle-medium\\2026-12-10_confirmed_89c26a30-ce04-462d-9dc3-7ef2b22c3b14.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.9935755133628845
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\metal\\metal87.jpg",
+      "true": "metal",
+      "predicted": "paper",
+      "confidence": 0.3471599221229553
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\cardboard\\cardboard151.jpg",
+      "true": "cardboard",
+      "predicted": "metal",
+      "confidence": 0.6496402621269226
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\trash\\trash50.jpg",
+      "true": "trash",
+      "predicted": "metal",
+      "confidence": 0.3851839303970337
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\plastic\\plastic441.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.956078052520752
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\plastic\\plastic_0000.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.6072371602058411
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass137.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.6944519281387329
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass55.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.9496811032295227
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\metal\\metal58.jpg",
+      "true": "metal",
+      "predicted": "paper",
+      "confidence": 0.5542071461677551
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass203.jpg",
+      "true": "glass",
+      "predicted": "paper",
+      "confidence": 0.4656457304954529
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper3.jpg",
+      "true": "paper",
+      "predicted": "plastic",
+      "confidence": 0.9332495927810669
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper230.jpg",
+      "true": "paper",
+      "predicted": "cardboard",
+      "confidence": 0.784221351146698
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\metal\\metal_0184.jpg",
+      "true": "metal",
+      "predicted": "glass",
+      "confidence": 0.48806822299957275
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\metal\\metal136.jpg",
+      "true": "metal",
+      "predicted": "plastic",
+      "confidence": 0.36111295223236084
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\cardboard\\cardboard142.jpg",
+      "true": "cardboard",
+      "predicted": "paper",
+      "confidence": 0.7336423397064209
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper588.jpg",
+      "true": "paper",
+      "predicted": "trash",
+      "confidence": 0.6659292578697205
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass271.jpg",
+      "true": "glass",
+      "predicted": "metal",
+      "confidence": 0.4715295135974884
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper201.jpg",
+      "true": "paper",
+      "predicted": "glass",
+      "confidence": 0.5960417985916138
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass359.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.8538398742675781
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass109.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.49989673495292664
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper394.jpg",
+      "true": "paper",
+      "predicted": "metal",
+      "confidence": 0.4358333349227905
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\plastic\\plastic369.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.5868753790855408
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\cardboard\\cardboard41.jpg",
+      "true": "cardboard",
+      "predicted": "paper",
+      "confidence": 0.5486676096916199
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\plastic\\plastic_0150.jpg",
+      "true": "plastic",
+      "predicted": "trash",
+      "confidence": 0.5672508478164673
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass431.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.7020779848098755
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\metal\\metal_0183.jpg",
+      "true": "metal",
+      "predicted": "cardboard",
+      "confidence": 0.5825299024581909
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\web\\glass\\glass_0023.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.4811742901802063
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass453.jpg",
+      "true": "glass",
+      "predicted": "metal",
+      "confidence": 0.9965067505836487
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper508.jpg",
+      "true": "paper",
+      "predicted": "cardboard",
+      "confidence": 0.9310637712478638
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\paper\\paper80.jpg",
+      "true": "paper",
+      "predicted": "cardboard",
+      "confidence": 0.9886627793312073
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\metal\\metal293.jpg",
+      "true": "metal",
+      "predicted": "glass",
+      "confidence": 0.3795759081840515
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\plastic\\plastic356.jpg",
+      "true": "plastic",
+      "predicted": "metal",
+      "confidence": 0.8629816770553589
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\metal\\metal53.jpg",
+      "true": "metal",
+      "predicted": "glass",
+      "confidence": 0.6174545288085938
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\glass\\glass35.jpg",
+      "true": "glass",
+      "predicted": "plastic",
+      "confidence": 0.6651625037193298
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\plastic\\plastic107.jpg",
+      "true": "plastic",
+      "predicted": "glass",
+      "confidence": 0.6959556341171265
+    },
+    {
+      "file": "C:\\Users\\pc\\Desktop\\WasteWise\\ml\\dataset\\trashnet\\trash\\trash87.jpg",
+      "true": "trash",
+      "predicted": "metal",
+      "confidence": 0.7940100431442261
+    }
+  ],
+  "settings": {
+    "epochs": 15,
+    "fine_tune_epochs": 8,
+    "fine_tune_layers": 30,
+    "batch_size": 32,
+    "learning_rate": 0.001,
+    "seed": 42,
+    "classes": [
+      "cardboard",
+      "glass",
+      "metal",
+      "paper",
+      "plastic",
+      "trash"
+    ],
+    "dataset": "trashnet",
+    "source": "notebook",
+    "minutes": 6.1
+  },
+  "history": {
+    "loss": [
+      1.3258082866668701,
+      0.807578980922699,
+      0.6404909491539001,
+      0.5798336863517761,
+      0.5057826042175293,
+      0.44647088646888733,
+      0.4312690794467926,
+      0.39905428886413574,
+      0.3706740736961365,
+      0.3559097945690155,
+      0.3381917178630829,
+      0.3394067585468292,
+      0.31922629475593567,
+      0.2895529270172119,
+      0.29182523488998413,
+      0.2945067584514618,
+      0.2328391820192337,
+      0.21941331028938293,
+      0.2040526270866394,
+      0.18357916176319122,
+      0.16503740847110748,
+      0.15808697044849396
+    ],
+    "accuracy": [
+      0.49344757199287415,
+      0.7061492204666138,
+      0.7610887289047241,
+      0.7842742204666138,
+      0.8170362710952759,
+      0.835181474685669,
+      0.8432459831237793,
+      0.8513104915618896,
+      0.8608871102333069,
+      0.8669354915618896,
+      0.8709677457809448,
+      0.8755040168762207,
+      0.8810483813285828,
+      0.890625,
+      0.8886088728904724,
+      0.8891128897666931,
+      0.9112903475761414,
+      0.9138104915618896,
+      0.9213709831237793,
+      0.9339717626571655,
+      0.9380040168762207,
+      0.9400201439857483
+    ],
+    "val_loss": [
+      0.8499691486358643,
+      0.7871562838554382,
+      0.7381725907325745,
+      0.6560508608818054,
+      0.6313990950584412,
+      0.6163838505744934,
+      0.6176453828811646,
+      0.6075569987297058,
+      0.5955260992050171,
+      0.6188295483589172,
+      0.5875186920166016,
+      0.5788009166717529,
+      0.5788477063179016,
+      0.5643884539604187,
+      0.6152414083480835,
+      0.5930439829826355,
+      0.5698308348655701,
+      0.5347360968589783,
+      0.5608896017074585,
+      0.556359589099884,
+      0.564547061920166,
+      0.5498741865158081
+    ],
+    "val_accuracy": [
+      0.6807511448860168,
+      0.7042253613471985,
+      0.7323943376541138,
+      0.7723004817962646,
+      0.7840375304222107,
+      0.7981220483779907,
+      0.7863849997520447,
+      0.7957746386528015,
+      0.7957746386528015,
+      0.7863849997520447,
+      0.7887324094772339,
+      0.7957746386528015,
+      0.7934272289276123,
+      0.7981220483779907,
+      0.7793427109718323,
+      0.7910798192024231,
+      0.8028169274330139,
+      0.8169013857841492,
+      0.8075117468833923,
+      0.8098591566085815,
+      0.82863849401474,
+      0.8122065663337708
+    ]
+  }
+}

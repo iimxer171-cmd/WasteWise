@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+      <stop offset="0" stop-color="#0f3524"/>
+      <stop offset="1" stop-color="#04120b"/>
+    </radialGradient>
+    <linearGradient id="plastic" x1="0" x2="1">
+      <stop offset="0" stop-color="#2aa6b8" stop-opacity=".6"/>
+      <stop offset=".5" stop-color="#9ff3ff" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#1f7f8f" stop-opacity=".65"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" x2="1">
+      <stop offset="0" stop-color="#7a8a86"/>
+      <stop offset=".45" stop-color="#e6f2ee"/>
+      <stop offset="1" stop-color="#5d6b68"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" x2="1">
+      <stop offset="0" stop-color="#1f8a3e"/>
+      <stop offset=".5" stop-color="#7dff9e"/>
+      <stop offset="1" stop-color="#1a6e33"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <ellipse cx="512" cy="860" rx="420" ry="40" fill="#5ef08a" opacity=".12"/>
+  <!-- 2L bottle -->
+  <path d="M170 250h40v30c0 12 44 40 44 96v440c0 18-12 30-30 30h-68c-18 0-30-12-30-30V376c0-56 44-84 44-96z" fill="url(#plastic)"/>
+  <rect x="166" y="222" width="48" height="30" rx="6" fill="#5ef08a"/>
+  <!-- 1.5L bottle -->
+  <path d="M330 330h36v26c0 10 38 34 38 82v370c0 16-10 26-26 26h-60c-16 0-26-10-26-26V438c0-48 38-72 38-82z" fill="url(#plastic)"/>
+  <rect x="326" y="306" width="44" height="26" rx="6" fill="#2fd8e6"/>
+  <!-- metal bottle -->
+  <path d="M480 360h56v40c0 10 26 20 26 52v376c0 14-10 24-24 24h-60c-14 0-24-10-24-24V452c0-32 26-42 26-52z" fill="url(#metal)"/>
+  <rect x="474" y="324" width="68" height="40" rx="10" fill="#9fb3ae"/>
+  <!-- cans -->
+  <rect x="610" y="610" width="110" height="242" rx="16" fill="url(#metal)"/>
+  <rect x="610" y="650" width="110" height="80" fill="#5ef08a" opacity=".55"/>
+  <rect x="740" y="680" width="100" height="172" rx="14" fill="url(#metal)"/>
+  <rect x="740" y="715" width="100" height="60" fill="#2fd8e6" opacity=".5"/>
+  <!-- 500ml bottle -->
+  <path d="M868 520h30v22c0 8 30 26 30 62v226c0 12-8 20-20 20h-50c-12 0-20-8-20-20V604c0-36 30-54 30-62z" fill="url(#green)" opacity=".85"/>
+  <rect x="864" y="500" width="38" height="22" rx="5" fill="#7dff9e"/>
+</svg>

@@ -1,0 +1,41 @@
+{
+  "classes": [
+    "cardboard",
+    "glass",
+    "metal",
+    "paper",
+    "plastic",
+    "trash"
+  ],
+  "itemMap": {
+    "cardboard": [
+      "paper"
+    ],
+    "glass": [
+      "glass-bottle"
+    ],
+    "metal": [
+      "aluminum-can-small",
+      "aluminum-can-large",
+      "tin-can",
+      "metal-bottle"
+    ],
+    "paper": [
+      "paper"
+    ],
+    "plastic": [
+      "water-bottle-medium",
+      "water-bottle-large",
+      "water-bottle-small",
+      "soda-bottle-2l",
+      "plastic-container",
+      "plastic-bag"
+    ],
+    "trash": []
+  },
+  "imageSize": 224,
+  "input": "RGB pixels 0-255, resized to imageSize x imageSize (the model rescales them itself)",
+  "trainedAt": "2026-12-10T15:00:50",
+  "testAccuracy": 0.8333333333333334,
+  "testTop3Accuracy": 0.9765258215962441
+}

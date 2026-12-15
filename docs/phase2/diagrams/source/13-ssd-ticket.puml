@@ -1,0 +1,23 @@
+@startuml
+!include _style.iuml
+hide footbox
+title SSD-3  Support ticket
+actor "Sender" as U
+participant ":WasteWise System" as S
+actor "Support Staff" as T
+
+U -> S : sendMessage(name, email, subject, message)
+S --> U : ticket number + instant answer
+T -> S : openInbox(status)
+S --> T : tickets and counts
+T -> S : reply(ticketId, text)
+S --> T : ticket (status = answered)
+U -> S : myTickets()
+S --> U : tickets with unread badge
+U -> S : openTicket(ticketId)
+S --> U : conversation (replies marked seen)
+opt solved
+  U -> S : close(ticketId)
+  S --> U : ticket (status = closed)
+end
+@enduml

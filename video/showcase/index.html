@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #062a1c; }
+      #root { width: 100%; height: 100%; position: relative; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="86" data-fps="60" data-width="1920" data-height="1080" data-motion-blur="on">
+      <div id="open" data-composition-id="open" data-composition-src="compositions/open.html" data-start="0" data-duration="7.2" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="scan" data-composition-id="scan" data-composition-src="compositions/scan.html" data-start="7.2" data-duration="14.4" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="dashboard" data-composition-id="dashboard" data-composition-src="compositions/dashboard.html" data-start="21.6" data-duration="11.65" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="rewards" data-composition-id="rewards" data-composition-src="compositions/rewards.html" data-start="33.25" data-duration="11.95" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="leaderboard" data-composition-id="leaderboard" data-composition-src="compositions/leaderboard.html" data-start="45.199999999999996" data-duration="8" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="chat" data-composition-id="chat" data-composition-src="compositions/chat.html" data-start="53.199999999999996" data-duration="12.75" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="help" data-composition-id="help" data-composition-src="compositions/help.html" data-start="65.95" data-duration="8.45" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="ring" data-composition-id="ring" data-composition-src="compositions/ring.html" data-start="74.4" data-duration="6" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="end" data-composition-id="end" data-composition-src="compositions/end.html" data-start="80.4" data-duration="5.6" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <audio id="music" class="clip" data-start="0" data-duration="86" data-media-start="8.65" data-track-index="4" data-volume="0.9" data-fade-in="0.6" data-fade-out="2" src="assets/music.mp3"></audio>
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

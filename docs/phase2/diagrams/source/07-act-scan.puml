@@ -1,0 +1,47 @@
+@startuml
+!include _style.iuml
+|User|
+start
+:Open the Scan page;
+if (Signed in?) then (no)
+  :See "Sign in to scan";
+  stop
+else (yes)
+endif
+if (Live camera allowed?\n(https or this computer)) then (yes)
+  :Point camera at one item\nand press Capture;
+else (no — phone over Wi-Fi)
+  :Phone camera app opens;\ntake the photo;
+endif
+|System|
+:Shrink photo to 1,280 px\nand upload it;
+:Hash the photo;
+if (Same photo already scanned?) then (yes)
+  :Show earlier result,\n0 new points;
+  stop
+else (no)
+endif
+:Pad photo to a square and run\nthe trained material model;
+if (Trained model at least 99% sure?) then (yes)
+else (no)
+  :Vision-language model (Qwen3-VL)\nreads the photo and its labels;\nits material goes first;
+endif
+if (Mostly "not recyclable"?) then (yes)
+  :Offer the full item list;
+else (no)
+  :List likely items, most likely first,\nplus the look-alike material;
+endif
+|User|
+:Tap the item they have;
+|System|
+if (Picked within 10 minutes\nand from the list?) then (no)
+  :Show "This scan has expired";
+  stop
+else (yes)
+endif
+:Save the scan and add its points\n(one database transaction);
+:Save the photo as training data;
+|User|
+:See the points animation,\nnew balance and history;
+stop
+@enduml

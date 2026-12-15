@@ -1,0 +1,15 @@
+@startuml
+!include _style.iuml
+title State diagram — support ticket status
+
+[*] --> Open : sender sends a message\n/ instant answer from the helper
+Open --> Answered : staff replies\n/ reply marked unread for the sender
+Answered --> Open : sender replies back
+Open --> Closed : sender or staff closes
+Answered --> Closed : sender or staff closes
+Closed --> [*]
+
+Open : waiting for support
+Answered : sender sees a number badge
+Closed : no more replies (409 if tried)
+@enduml

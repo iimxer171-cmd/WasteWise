@@ -1,0 +1,54 @@
+@startuml
+!include _style.iuml
+hide footbox
+title SD-1  Scan an item (design level)
+actor User
+participant "Scan page\n(React)" as UI
+participant ":ScanController" as C
+participant ":ScanService" as S
+participant ":HybridVisionService" as H
+participant ":LocalVisionService" as V
+participant "llama-server\n(Qwen3-VL)" as LM
+participant ":ScanModel" as SM
+participant ":CatalogModel" as CM
+participant ":UserModel" as UM
+participant ":TrainingDataService" as T
+
+User -> UI : capture / upload photo
+UI -> C : POST /api/scan {imageDataUrl}
+C -> S : scan(userId, imageDataUrl)
+S -> S : imageHash = sha256(photo)
+S -> SM : findByImageHash(userId, hash)
+SM --> S : none
+S -> CM : findAll()
+CM --> S : catalog (12 items)
+S -> H : detect(photo, catalog)
+H -> V : analyze(photo)
+V -> V : padToSquare → resize 224 → model.predict
+V --> H : material probabilities
+alt trained model < 99% sure
+  H -> LM : POST /v1/chat/completions\n{photo shrunk to 512 px, material prompt}
+  LM --> H : "plastic" (+ how sure, from logprobs)
+  H -> H : combineWithVision → vision model's material first
+else at least 99% sure, or vision model unavailable
+  H -> H : trained model's answer
+end
+H --> S : {choices, guess, confidence, checkedBy}
+S -> S : pending.set(scanId, …, expires +10 min)
+S --> C : {status: "choose", scanId, choices}
+C --> UI : 200 JSON
+UI --> User : list of likely items
+
+User -> UI : tap item
+UI -> C : POST /api/scan/confirm {scanId, itemKey}
+C -> S : confirm(userId, scanId, itemKey)
+S -> CM : findByKey(itemKey)
+group db.transaction()  [all or nothing]
+  S -> SM : create(userId, scan, hash)
+  S -> UM : addPoints(userId, points)
+end
+S -> T : save(itemKey, method, photo)
+S --> C : {status: "awarded", detection}
+C --> UI : 200 JSON + new balance
+UI --> User : +points animation
+@enduml

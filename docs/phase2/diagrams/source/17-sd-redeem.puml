@@ -1,0 +1,33 @@
+@startuml
+!include _style.iuml
+hide footbox
+title SD-2  Redeem a reward (design level)
+actor User
+participant "Rewards page" as UI
+participant "requireAuth\n(middleware)" as A
+participant ":RewardController" as C
+participant ":RewardService" as S
+participant ":RewardModel" as RM
+participant ":UserModel" as UM
+
+User -> UI : press Redeem
+UI -> A : POST /api/redeem {rewardId} + cookie
+A -> A : session → req.user
+A -> C : next()
+C -> S : redeem(userId, rewardId)
+S -> RM : findById(rewardId)
+RM --> S : reward
+group db.transaction()  [rolled back on any error]
+  S -> UM : findById(userId)
+  UM --> S : {points}
+  alt points >= cost
+    S -> UM : deductPoints(userId, cost)
+    S -> RM : recordRedemption(code, ticketId, cost)
+  else not enough points
+    S -> S : throw AppError 400
+  end
+end
+S --> C : receipt
+C --> UI : 200 {code, remaining points}
+UI --> User : show the reward code
+@enduml

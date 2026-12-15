@@ -1,0 +1,119 @@
+@startuml
+!include _style.iuml
+!pragma layout smetana
+hide circle
+hide methods
+skinparam linetype ortho
+
+entity "users" as users {
+  * id : INTEGER <<PK>>
+  --
+  * name : TEXT
+  email : TEXT <<UNIQUE>>
+  password_hash : TEXT
+  * city : TEXT
+  * points : INTEGER (>= 0)
+  * role : TEXT (user | staff)
+  * created_at : INTEGER
+}
+
+entity "sessions" as sessions {
+  * token_hash : TEXT <<PK>>
+  --
+  * user_id : INTEGER <<FK>>
+  * created_at : INTEGER
+  * expires_at : INTEGER
+}
+
+entity "catalog" as catalog {
+  * item_key : TEXT <<PK>>
+  --
+  * label : TEXT
+  * material : TEXT
+  * size : TEXT
+  * length_cm : REAL
+  * volume_ml : REAL
+  * points : INTEGER (> 0)
+}
+
+entity "scans" as scans {
+  * id : TEXT <<PK>>
+  --
+  * user_id : INTEGER <<FK>>
+  * item_key : TEXT <<FK>>
+  * item_name : TEXT
+  * material : TEXT
+  * size : TEXT
+  * points : INTEGER
+  * confidence : REAL
+  * method : TEXT (ai | confirmed | manual)
+  length_cm : REAL
+  volume_ml : REAL
+  image_hash : TEXT <<UNIQUE per user>>
+  * created_at : INTEGER
+}
+
+entity "rewards" as rewards {
+  * id : TEXT <<PK>>
+  --
+  * name : TEXT
+  * partner : TEXT
+  * cost : INTEGER (> 0)
+  * icon : TEXT
+}
+
+entity "redemptions" as redemptions {
+  * id : INTEGER <<PK>>
+  --
+  * user_id : INTEGER <<FK>>
+  * reward_id : TEXT <<FK>>
+  * code : TEXT
+  * ticket_id : TEXT
+  * cost : INTEGER
+  * created_at : INTEGER
+}
+
+entity "contact_messages\n(support tickets)" as tickets {
+  * id : INTEGER <<PK>>
+  --
+  * ticket_id : TEXT
+  user_id : INTEGER <<FK, nullable>>
+  * name : TEXT
+  * email : TEXT
+  subject : TEXT
+  * message : TEXT
+  * status : TEXT (open | answered | closed)
+  * created_at : INTEGER
+  updated_at : INTEGER
+}
+
+entity "ticket_replies" as replies {
+  * id : INTEGER <<PK>>
+  --
+  * ticket_ref : INTEGER <<FK>>
+  * author_type : TEXT (staff | user | bot)
+  * author_name : TEXT
+  * body : TEXT
+  * seen_by_user : INTEGER
+  * created_at : INTEGER
+}
+
+entity "help_articles" as help {
+  * id : INTEGER <<PK>>
+  --
+  slug : TEXT <<UNIQUE>>
+  * category : TEXT
+  * position : INTEGER
+  * question : TEXT (title)
+  * answer : TEXT (summary)
+  * body : TEXT
+}
+
+users ||--o{ sessions
+users ||--o{ scans
+catalog ||--o{ scans
+users ||--o{ redemptions
+rewards ||--o{ redemptions
+users |o..o{ tickets
+tickets ||--o{ replies
+@enduml

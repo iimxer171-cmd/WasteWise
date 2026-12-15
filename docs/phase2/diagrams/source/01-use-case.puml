@@ -1,0 +1,62 @@
+@startuml
+!include _style.iuml
+!pragma layout smetana
+left to right direction
+title WasteWise — use-case diagram
+
+actor "Guest" as G
+actor "Registered\nUser" as U
+actor "Support\nStaff" as S
+actor "Scanner\nAI model" as VM <<system>>
+actor "AI vision-language model\n(Qwen3-VL 8B)" as LM <<system>>
+
+U -|> G
+S -|> U
+
+rectangle "WasteWise" {
+  usecase "Browse home\nand about pages" as UC1
+  usecase "View leaderboard" as UC2
+  usecase "View rewards" as UC3
+  usecase "Search Help Center /\nread an article" as UC4
+  usecase "Ask the AI helper" as UC5
+  usecase "Send a support message\n(create ticket)" as UC6
+  usecase "Sign up" as UC7
+  usecase "Sign in / sign out" as UC8
+  usecase "Open on a phone" as UC15
+
+  usecase "Scan an item" as UC9
+  usecase "Confirm the item" as UC10
+  usecase "Pick from the\nfull item list" as UC11
+  usecase "View dashboard\n(history, impact, badges)" as UC12
+  usecase "Redeem a reward" as UC13
+  usecase "View my tickets,\nreply, close" as UC14
+
+  usecase "Answer tickets in\nthe Support inbox" as UC16
+}
+
+G --> UC1
+G --> UC2
+G --> UC3
+G --> UC4
+G --> UC5
+G --> UC6
+G --> UC7
+G --> UC8
+G --> UC15
+
+U --> UC9
+U --> UC12
+U --> UC13
+U --> UC14
+
+S --> UC16
+
+UC9 .> UC10 : <<include>>
+UC11 .> UC9 : <<extend>>\n(not recognised)
+
+UC9 --> VM
+UC5 --> LM
+UC9 --> LM
+UC9 --> LM
+UC4 ..> UC5 : <<extend>>\n(ask from search)
+@enduml

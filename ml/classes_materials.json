@@ -1,0 +1,12 @@
+{
+  "_comment": "Material-level classes for training on TrashNet (github.com/garythung/trashnet). Folder names under the dataset must match. itemMap tells the website which catalog items each class can be: one item → points at once if confident; several → the user picks; [] → not recyclable.",
+  "classes": ["cardboard", "glass", "metal", "paper", "plastic", "trash"],
+  "itemMap": {
+    "cardboard": ["paper"],
+    "glass": ["glass-bottle"],
+    "metal": ["aluminum-can-small", "aluminum-can-large", "tin-can", "metal-bottle"],
+    "paper": ["paper"],
+    "plastic": ["water-bottle-medium", "water-bottle-large", "water-bottle-small", "soda-bottle-2l", "plastic-container", "plastic-bag"],
+    "trash": []
+  }
+}
